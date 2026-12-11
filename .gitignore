@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+**/publish/
+**/*private*
+**/signing/
+**/cache/
+**/settings.local.json
+tests/scratch/
+tests/self-update-output/
+*.log
+preview*.png
