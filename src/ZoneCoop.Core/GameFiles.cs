@@ -17,12 +17,12 @@ public static class GameFiles
     {
         var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(gameDirectory));
         if (root == Path.TrimEndingDirectorySeparator(Path.GetPathRoot(root)!) || !File.Exists(Path.Combine(root, "bin", "AnomalyCoopDX11AVX.exe"))
-            || !File.Exists(Path.Combine(root, "fsgame_a.ltx"))) throw new InvalidDataException("Оберіть папку підготовленої гри GAMMA / RayLink з bin, gamedata і fsgame_a.ltx.");
+            || !File.Exists(Path.Combine(root, "fsgame_a.ltx"))) throw new InvalidDataException("Оберіть папку підготовленої гри GAMMA / Zone Coop з bin, gamedata і fsgame_a.ltx.");
         var line = File.ReadLines(Path.Combine(root, "fsgame_a.ltx")).FirstOrDefault(value => value.TrimStart().StartsWith("$app_data_root$", StringComparison.Ordinal));
         var parts = line?.Split('|');
         if (parts is null || parts.Length < 3) throw new InvalidDataException("Профіль гравця не вказаний у fsgame_a.ltx.");
         var profile = parts[2].Trim().Trim('"').TrimEnd('\\', '/');
-        if (!Path.IsPathFullyQualified(profile) || profile.Contains('$')) throw new InvalidDataException("Спочатку підготуйте GAMMA зі своїм профілем у RayLink.");
+        if (!Path.IsPathFullyQualified(profile) || profile.Contains('$')) throw new InvalidDataException("Оберіть папку готової GAMMA та свій профіль Zone Coop.");
         profile = Path.GetFullPath(profile);
         var nick = Directory.GetParent(profile)?.Name ?? "";
         if (!Path.GetFileName(profile).Equals("gamma", StringComparison.OrdinalIgnoreCase) || !Regex.IsMatch(nick, "\\A[A-Za-z0-9_.-]{2,24}\\z"))
@@ -30,7 +30,7 @@ public static class GameFiles
         var key = Path.Combine(profile, "coop_player.key");
         // PlayerKey is 16 binary bytes in the native b73 protocol. Never copy,
         // regenerate, display or include it in an update.
-        if (!File.Exists(key) || new FileInfo(key).Length != 16) throw new InvalidDataException("У профілі немає правильного ключа гравця. Виберіть свою підготовлену гру RayLink.");
+        if (!File.Exists(key) || new FileInfo(key).Length != 16) throw new InvalidDataException("У профілі немає правильного ключа гравця. Виберіть готову гру й наявний профіль Zone Coop.");
         return new(root, nick, profile);
     }
     public static InstallState Inspect(string gameRoot, PackManifest manifest)

@@ -24,12 +24,14 @@ internal sealed partial class MainForm
         var newCaption = TextLabel("СТВОРИТИ ПРОФІЛЬ ZONE COOP", 8, Accent); newCaption.Location = new Point(24, 202); dialog.Controls.Add(newCaption);
         var nick = new TextBox { Location = new Point(24, 231), Width = 402, PlaceholderText = "Нік: 2–24 латинські літери або цифри" }; dialog.Controls.Add(nick);
         var create = Button("Створити профіль"); create.SetBounds(448, 228, 186, 37); dialog.Controls.Add(create);
-        var info = TextLabel("Профілі Zone Coop зберігаються окремо від RayLink.\nКожен новий профіль отримує власний ключ персонажа.\nНаявні профілі та їхній прогрес зберігаються.", 9, Muted); info.Location = new Point(24, 304); dialog.Controls.Add(info);
+        var info = TextLabel("Доступно до 3 локальних профілів Zone Coop.\nКожен новий профіль отримує власний ключ персонажа.\nНаявні профілі та їхній прогрес зберігаються.", 9, Muted); info.Location = new Point(24, 304); dialog.Controls.Add(info);
         void LoadList()
         {
             list.Items.Clear(); foreach (var profile in store.List(game)) list.Items.Add(profile);
             if (list.Items.Count > 0) { list.SelectedIndex = 0; for (int i = 0; i < list.Items.Count; i++) if (list.Items[i] is GameProfile candidate && candidate.ProfileDirectory.Equals(_preferences.ProfileDirectory, StringComparison.OrdinalIgnoreCase)) list.SelectedIndex = i; }
             select.Enabled = list.Items.Count > 0;
+            create.Enabled = list.Items.Count < PlayerProfiles.MaximumProfiles;
+            newCaption.Text = "ПРОФІЛІ: " + list.Items.Count + " / " + PlayerProfiles.MaximumProfiles;
         }
         void Choose(GameProfile profile) { _game = profile; _preferences.ProfileDirectory = profile.ProfileDirectory; _preferences.GameDir = game; SavePreferences(); _status.Text = "Обрано профіль " + profile.Nick; dialog.DialogResult = DialogResult.OK; }
         select.Click += (_, _) => { if (list.SelectedItem is GameProfile profile) Choose(profile); };

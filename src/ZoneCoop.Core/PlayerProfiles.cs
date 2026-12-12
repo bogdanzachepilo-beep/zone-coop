@@ -7,6 +7,7 @@ namespace ZoneCoop;
 public sealed class ProfileIndex { public List<string> Directories { get; set; } = []; }
 public sealed class PlayerProfiles(string dataRoot)
 {
+    public const int MaximumProfiles = 3;
     private readonly string _root = Path.GetFullPath(dataRoot);
     public static string ValidateNick(string nick)
     {
@@ -38,14 +39,27 @@ public sealed class PlayerProfiles(string dataRoot)
     }
     public void Register(GameProfile profile)
     {
+        EnsureOwned(Path.Combine(_root, "profiles.lock")); Directory.CreateDirectory(_root);
+        using var gate = new FileStream(Path.Combine(_root, "profiles.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        RegisterCore(profile);
+    }
+    private void RegisterCore(GameProfile profile)
+    {
         EnsureOwned(Path.Combine(_root, "profiles.json")); _ = Existing(profile.GameDir, profile.ProfileDirectory); var index = LoadIndex();
+        var known = List(profile.GameDir);
+        if (!known.Any(p => p.ProfileDirectory.Equals(profile.ProfileDirectory, StringComparison.OrdinalIgnoreCase)) && known.Count >= MaximumProfiles)
+            throw new InvalidDataException("На цьому комп’ютері вже є 3 профілі Zone Coop. Оберіть наявний профіль.");
         if (!index.Directories.Contains(profile.ProfileDirectory, StringComparer.OrdinalIgnoreCase)) { index.Directories.Add(profile.ProfileDirectory); Json.Save(Path.Combine(_root, "profiles.json"), index); }
     }
     public GameProfile Create(string gameDirectory, string nickname, IEnumerable<string>? visualSettings = null)
     {
         var game = ValidateGame(gameDirectory); var nick = ValidateNick(nickname);
-        try { Register(GameFiles.ReadProfile(game)); } catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException) { }
-        if (List(game).Any(profile => profile.Nick.Equals(nick, StringComparison.OrdinalIgnoreCase))) throw new InvalidDataException("Профіль із цим ніком уже є. Оберіть його у списку.");
+        EnsureOwned(Path.Combine(_root, "profiles.lock")); Directory.CreateDirectory(_root);
+        using var gate = new FileStream(Path.Combine(_root, "profiles.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        try { RegisterCore(GameFiles.ReadProfile(game)); } catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException) { }
+        var known = List(game);
+        if (known.Any(profile => profile.Nick.Equals(nick, StringComparison.OrdinalIgnoreCase))) throw new InvalidDataException("Профіль із цим ніком уже є. Оберіть його у списку.");
+        if (known.Count >= MaximumProfiles) throw new InvalidDataException("На цьому комп’ютері вже є 3 профілі Zone Coop. Оберіть наявний профіль.");
         var profiles = Path.Combine(_root, "profiles"); var directory = Path.Combine(profiles, nick, "gamma");
         EnsureOwned(directory); if (Directory.Exists(Path.GetDirectoryName(directory))) throw new InvalidDataException("Папка профілю вже існує. Її файли залишено.");
         Directory.CreateDirectory(directory);
@@ -54,7 +68,7 @@ public sealed class PlayerProfiles(string dataRoot)
         var settings = (visualSettings ?? []).Where(line => Regex.IsMatch(line, "\\A(renderer renderer_r4|rs_screenmode (borderless|windowed|fullscreen)|vid_mode [0-9]{3,5}x[0-9]{3,5}|rs_v_sync (on|off))\\z")).ToArray();
         if (settings.Length == 0) settings = ["renderer renderer_r4", "rs_screenmode borderless", "vid_mode 1280x720", "rs_v_sync off"];
         File.WriteAllLines(Path.Combine(directory, "user.ltx"), settings, new UTF8Encoding(false));
-        var profile = Existing(game, directory); Register(profile); return profile;
+        var profile = Existing(game, directory); RegisterCore(profile); return profile;
     }
     public GameProfile PrepareLaunch(GameProfile profile)
     {

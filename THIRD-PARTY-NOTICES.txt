@@ -1,12 +1,17 @@
-Zone Coop is an independent launcher for an already prepared game installation.
-It is not the official RayLink Launcher and does not contain its source or UI assets.
+Zone Coop is an independent launcher and installation helper for Anomaly / GAMMA.
+It contains original launcher code and local game modifications. It does not
+claim authorship of the underlying games, engine, co-op foundation or mods.
 
 Game engine and co-op components included in the separate mod package:
 RayLink Engine — https://github.com/stormie-labs/RayLink-Engine
 RayLink Co-op — https://github.com/stormie-labs/RayLink-Coop
 The game package includes local modifications for this server.
 S.T.A.L.K.E.R., Anomaly and G.A.M.M.A. belong to their respective authors;
-the full game and full GAMMA distribution are not included.
+the full game and full GAMMA distribution are downloaded from their sources.
+
+The separate first-install runtime includes the official Python distribution,
+7-Zip, requests and Beautiful Soup with their licenses. It contains no code
+from a proprietary game launcher. Runtime notices accompany that archive.
 
 The self-contained launcher includes Microsoft .NET 10 and Windows Forms.
 .NET notices and licenses: https://github.com/dotnet/runtime/blob/main/LICENSE.TXT

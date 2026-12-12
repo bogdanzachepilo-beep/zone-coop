@@ -35,7 +35,7 @@ internal sealed partial class MainForm
         var profiles = Nav("Профілі", "profile"); profiles.Click += (_, _) => Profiles(); _profile.Click += (_, _) => Profiles(); _profile.Cursor = Cursors.Hand;
         foreach (var nav in new[] { _homeNav, _downloadsNav, profiles, settings, logs, help }) navs.Controls.Add(nav); rail.Controls.Add(navs, 0, 3);
         var shortcut = Nav("Створити ярлик", "desktop"); shortcut.AccessibleDescription = "Створити ярлик Zone Coop на робочому столі"; rail.Controls.Add(shortcut, 0, 5);
-        var foot = TextLabel("Лаунчер " + Program.AppVersion + "\nG.A.M.M.A. · RayLink", 8, Muted); foot.Margin = new Padding(8, 0, 0, 0); rail.Controls.Add(foot, 0, 7);
+        var foot = TextLabel("Лаунчер " + Program.AppVersion + "\nG.A.M.M.A. · Zone Coop", 8, Muted); foot.Margin = new Padding(8, 0, 0, 0); rail.Controls.Add(foot, 0, 7);
         var scene = ClearPanel(); _shell.Controls.Add(scene, 1, 0);
         _home = ClearPanel(); scene.Controls.Add(_home);
         var content = Grid(); content.BackColor = Color.Transparent; content.Padding = new Padding(34, 28, 34, 24); content.RowCount = 3; content.RowStyles.Add(new RowStyle(SizeType.Absolute, 207)); content.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); content.RowStyles.Add(new RowStyle(SizeType.Absolute, 320)); _home.Controls.Add(content);

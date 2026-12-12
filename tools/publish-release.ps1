@@ -3,6 +3,7 @@
 param(
     [Parameter(Mandatory=$true)][string]$PackDir,
     [Parameter(Mandatory=$true)][string]$LauncherExe,
+    [string]$InstallationZip,
     [string]$Repository='bogdanzachepilo-beep/zone-coop',
     [string]$KeyFile=(Join-Path $PSScriptRoot '..\..\zone-coop-signing\channel-private.pem'),
     [string]$OutputDir=(Join-Path $PSScriptRoot '..\..\..\outputs\Zone-Coop-Release'),
@@ -35,6 +36,15 @@ $gameArtifact=[ordered]@{url=$base+'zone-coop-pack.zip';sha256=(Get-FileHash -Li
 $launcherArtifact=[ordered]@{url=$base+'ZoneCoop.exe';sha256=(Get-FileHash -LiteralPath $exe).Hash.ToLowerInvariant();bytes=(Get-Item -LiteralPath $exe).Length;version=$launcherVersion}
 $online=[ordered]@{schema=1;product='zone-coop';gameVersion=$version;minimumLauncherVersion='0.1.0';server=$Server;notes=$notes;package=$gameArtifact;launcher=$launcherArtifact}
 $offline=[ordered]@{schema=1;product='zone-coop';gameVersion=$version;minimumLauncherVersion='0.1.0';server=$Server;notes=$notes;package=[ordered]@{url='zone-coop-pack.zip';sha256=$gameArtifact.sha256;bytes=$gameArtifact.bytes}}
+if($InstallationZip){
+    $bootstrap=(Resolve-Path -LiteralPath $InstallationZip).Path
+    Copy-Item -LiteralPath $bootstrap -Destination (Join-Path $releaseDir 'zone-coop-installation.zip') -Force
+    Copy-Item -LiteralPath $bootstrap -Destination (Join-Path $starter 'bundled\zone-coop-installation.zip') -Force
+    $hash=(Get-FileHash -LiteralPath $bootstrap).Hash.ToLowerInvariant();$length=(Get-Item -LiteralPath $bootstrap).Length
+    $online.minimumLauncherVersion=$offline.minimumLauncherVersion='0.2.0'
+    $online.installation=[ordered]@{url=$base+'zone-coop-installation.zip';sha256=$hash;bytes=$length}
+    $offline.installation=[ordered]@{url='zone-coop-installation.zip';sha256=$hash;bytes=$length}
+}
 $rsa=[Security.Cryptography.RSA]::Create()
 try{
     $rsa.ImportFromPem([IO.File]::ReadAllText([IO.Path]::GetFullPath($KeyFile)))
@@ -52,7 +62,7 @@ $readme=@"
 ZONE COOP — лаунчер $launcherVersion, пакет $version
 
 1. Розпакуйте всю папку Zone-Coop у своє зручне місце.
-2. Запустіть ZoneCoop.exe. Один раз оберіть готову GAMMA / RayLink
+2. Запустіть ZoneCoop.exe. Один раз оберіть готову GAMMA
    з bin, gamedata і fsgame_a.ltx. У «Профілі» оберіть чинного персонажа
    або створіть свій профіль Zone Coop. Новий профіль — новий персонаж.
 3. Натисніть «Встановити / оновити», якщо пакет відрізняється, а потім «Грати».
@@ -69,17 +79,17 @@ ZONE COOP — лаунчер $launcherVersion, пакет $version
 Адмінський сценарій задається тільки локально у налаштуваннях.
 Не передавайте іншим свій профіль або ключі.
 
-GAMMA / Anomaly треба вже мати. Цей лаунчер оновлює наші моди й рушій,
-повну GAMMA не завантажує. Після підготовки запуск RayLink Launcher
-для повсякденної гри більше не потрібний.
+Повне встановлення: «Завантаження» → «Встановити GAMMA».
+Оберіть порожню папку з достатнім вільним місцем. Інший лаунчер
+для встановлення та гри не потрібний.
 "@
 [IO.File]::WriteAllText((Join-Path $starter 'START-HERE-UA.txt'),$readme,[Text.UTF8Encoding]::new($false))
 $zip=Join-Path $releaseDir ('Zone-Coop-Launcher-'+$launcherVersion+'-pack-'+$version+'.zip')
 Compress-Archive -LiteralPath $starter -DestinationPath $zip -Force
 $projectRoot=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $sourcePaths=@('.gitignore','global.json','README.md','channel-public.pem','THIRD-PARTY-NOTICES.txt')
-foreach($directory in @('src','tools','tests','notices')){
-    $sourcePaths+=@(Get-ChildItem -LiteralPath (Join-Path $projectRoot $directory) -File -Recurse | Where-Object {$_.FullName -notmatch '\\(bin|obj|scratch|self-update-output|ui-[^\\]+)\\' -and $_.Extension -in @('.cs','.csproj','.ps1','.md','.txt','.png','.ico')} | ForEach-Object {[IO.Path]::GetRelativePath($projectRoot,$_.FullName)})
+foreach($directory in @('src','tools','tests','notices','installer')){
+    $sourcePaths+=@(Get-ChildItem -LiteralPath (Join-Path $projectRoot $directory) -File -Recurse | Where-Object {$_.FullName -notmatch '\\(bin|obj|scratch|self-update-output|ui-[^\\]+|__pycache__)\\' -and $_.Name -notmatch '^ui-' -and $_.Extension -in @('.cs','.csproj','.ps1','.md','.txt','.png','.ico','.py','.json')} | ForEach-Object {[IO.Path]::GetRelativePath($projectRoot,$_.FullName)})
 }
 $sourceZip=Join-Path $releaseDir ('Zone-Coop-Launcher-'+$launcherVersion+'-source.zip')
 $sourceStream=[IO.File]::Create($sourceZip)

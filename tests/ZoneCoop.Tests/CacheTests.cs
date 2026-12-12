@@ -8,6 +8,13 @@ internal static class CacheTests
     private static string Put(string path) { Directory.CreateDirectory(Path.GetDirectoryName(path)!); File.WriteAllText(path, "disposable test cache"); return path; }
     public static void Run(Action<string, Action> test, Func<string, string> folder)
     {
+        test("full installer runtime cache is removable without touching installed game", () =>
+        {
+            var root=folder("installer-cache");var runtime=Path.Combine(root,"cache/installation/runtime-"+new string('a',32));Put(Path.Combine(runtime,"zone_install.py"));
+            var unrelated=Put(Path.Combine(root,"cache/installation/my-game/keep.txt"));
+            var plan=UpdateCache.Plan(root,null,[],null);var result=UpdateCache.Clean(root,plan);
+            Require(result.Removed==1 && !Directory.Exists(runtime) && File.Exists(unrelated));
+        });
         test("cache cleanup retains current files and latest rollback", () =>
         {
             var root = folder("cache-cleanup"); var a = new string('a', 64); var b = new string('b', 64);

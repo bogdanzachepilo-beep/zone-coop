@@ -10,6 +10,15 @@ internal static class ProfileTests
     }
     public static void Run(Action<string, Action> test, Func<string, string> folder)
     {
+        test("fourth profile is refused without creating or changing player keys", () =>
+        {
+            var root = folder("profile-limit"); var game = Game(root); var store = new PlayerProfiles(Path.Combine(root, "zone"));
+            var profiles = new[] { store.Create(game, "First"), store.Create(game, "Second"), store.Create(game, "Third") };
+            var hashes = profiles.Select(p => TrustedUpdates.Hash(Path.Combine(p.ProfileDirectory, "coop_player.key"))).ToArray();
+            Reject(() => store.Create(game, "Fourth"));
+            Assert(store.List(game).Count == 3 && !Directory.Exists(Path.Combine(root, "zone/profiles/Fourth")));
+            for (int i = 0; i < profiles.Length; i++) Assert(TrustedUpdates.Hash(Path.Combine(profiles[i].ProfileDirectory, "coop_player.key")) == hashes[i]);
+        });
         test("create independent profiles without RayLink or shared config changes", () =>
         {
             var root = folder("profiles-new"); var game = Game(root); var original = TrustedUpdates.Hash(Path.Combine(game, "fsgame_a.ltx")); var store = new PlayerProfiles(Path.Combine(root, "zone"));

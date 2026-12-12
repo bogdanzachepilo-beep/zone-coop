@@ -35,6 +35,7 @@ public sealed class TrustedUpdates(string publicKeyPem, HttpClient http)
         VersionOf(channel.GameVersion); VersionOf(channel.MinimumLauncherVersion); GameFiles.ValidateServer(channel.Server);
         CheckArtifact(channel.Package);
         if (channel.Launcher is not null) { CheckArtifact(channel.Launcher); VersionOf(channel.Launcher.Version ?? ""); }
+        if (channel.Installation is not null) CheckArtifact(channel.Installation);
         return new(channel, payload, signature.Trim(), origin, localDirectory);
     }
     private static void CheckArtifact(Artifact artifact)

@@ -122,7 +122,7 @@ internal sealed partial class MainForm : Form
         try { matches = _game is not null && _manifest is not null && GameFiles.Inspect(_game.GameDir, _manifest).Matches; }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException) { _status.Text = "Не вдалося прочитати файли гри. Перевірте вибрану папку."; }
         _gameFilesMatch = matches;
-        _play.Text = _game is null ? _preferences.GameDir is null ? "Обрати папку гри" : "Обрати профіль" : matches ? "Грати  →" : "Встановити / оновити";
+        _play.Text = _game is null ? _preferences.GameDir is null ? _channel?.Data.Installation is not null ? "Встановити GAMMA" : "Обрати папку гри" : "Обрати профіль" : matches ? "Грати  →" : "Встановити / оновити";
         foreach (var button in new[] { _play, _check, _repair, _appUpdate, _operator }) button.Enabled = !_busy;
         _repair.Enabled = !_busy && _game is not null && _manifest is not null;
         _operator.Visible = !string.IsNullOrWhiteSpace(_preferences.OperatorScript);
@@ -132,7 +132,7 @@ internal sealed partial class MainForm : Form
     }
     private async Task PlayOrInstallAsync()
     {
-        if (_game is null) { Profiles(); return; }
+        if (_game is null) { if (_preferences.GameDir is null && _channel?.Data.Installation is not null) await InstallGammaAsync(); else Profiles(); return; }
         if (_channel is null || _manifest is null || _packageFolder is null) throw new InvalidOperationException("Спочатку перевірте оновлення.");
         if (TrustedUpdates.VersionOf(_channel.Data.MinimumLauncherVersion) > TrustedUpdates.VersionOf(Program.AppVersion)) throw new InvalidOperationException("Для цього пакета спочатку оновіть сам лаунчер.");
         if (!GameFiles.Inspect(_game.GameDir, _manifest).Matches)
@@ -178,7 +178,7 @@ internal sealed partial class MainForm : Form
     {
         if (_busy && _game is not null) return;
         using var dialog = new Form { Text = "Налаштування Zone Coop", Icon = Icon, StartPosition = FormStartPosition.CenterParent, ClientSize = new Size(700, 414), BackColor = Background, ForeColor = Ink, Font = Font, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false };
-        var gameLabel = TextLabel("Папка підготовленої GAMMA / RayLink", 11, Ink); gameLabel.Location = new Point(20, 20); dialog.Controls.Add(gameLabel);
+        var gameLabel = TextLabel("Папка підготовленої GAMMA", 11, Ink); gameLabel.Location = new Point(20, 20); dialog.Controls.Add(gameLabel);
         var game = new TextBox { Text = _preferences.GameDir ?? "", Location = new Point(20, 52), Width = 510 }; dialog.Controls.Add(game);
         var browse = Button("Обрати…"); browse.SetBounds(545, 50, 105, 30); dialog.Controls.Add(browse);
         var operatorLabel = TextLabel("Локальний admin-game.ps1 — необов'язково, лише для власника", 10, Muted); operatorLabel.Location = new Point(20, 112); dialog.Controls.Add(operatorLabel);
@@ -188,7 +188,7 @@ internal sealed partial class MainForm : Form
         var cleanup = Button("Очистити старі оновлення"); cleanup.SetBounds(20, 240, 260, 40); cleanup.Enabled = !_busy; dialog.Controls.Add(cleanup);
         var cleanupNote = TextLabel("Прибирає старі завантаження та розпаковані пакети.\nПоточний пакет і останній відкат лаунчера залишаються.", 9, Muted); cleanupNote.Location = new Point(20, 292); dialog.Controls.Add(cleanupNote);
         var save = Button("Зберегти", true); save.SetBounds(480, 356, 200, 38); dialog.Controls.Add(save);
-        cleanup.Click += async (_, _) => { cleanup.Enabled = false; try { var result = await Task.Run(() => UpdateCache.Clean(Program.DataRoot, CachePlan())); cleanupNote.Text = "Звільнено " + Bytes(result.Bytes) + ". Прибрано об'єктів: " + result.Removed + (result.Skipped > 0 ? ". Зайняті або невідомі файли залишено." : "."); } catch (Exception error) { cleanupNote.Text = error.Message; } finally { if (!cleanup.IsDisposed) cleanup.Enabled = true; } };
+        cleanup.Click += async (_, _) => { cleanup.Enabled = false; try { var result = await Task.Run(CleanCache); cleanupNote.Text = "Звільнено " + Bytes(result.Bytes) + ". Прибрано об'єктів: " + result.Removed + (result.Skipped > 0 ? ". Зайняті або невідомі файли залишено." : "."); } catch (Exception error) { cleanupNote.Text = error.Message; } finally { if (!cleanup.IsDisposed) cleanup.Enabled = true; } };
         browse.Click += (_, _) => { using var picker = new FolderBrowserDialog { Description = "Оберіть готову папку гри з bin, gamedata, fsgame_a.ltx", UseDescriptionForTitle = true }; if (picker.ShowDialog(dialog) == DialogResult.OK) game.Text = picker.SelectedPath; };
         pickOp.Click += (_, _) => { using var picker = new OpenFileDialog { Filter = "Локальний сценарій PowerShell|*.ps1", Title = "Оберіть ваш admin-game.ps1" }; if (picker.ShowDialog(dialog) == DialogResult.OK) op.Text = picker.FileName; };
         save.Click += (_, _) =>

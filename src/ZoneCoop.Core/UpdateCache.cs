@@ -23,12 +23,13 @@ public static class UpdateCache
                 if (name.EndsWith(".download", StringComparison.OrdinalIgnoreCase) && keep.Contains(name[..64])) continue;
                 result.Add(new(file, false, new FileInfo(file).Length));
             }
-        foreach (var area in new[] { "packages", "channels" })
+        foreach (var area in new[] { "packages", "channels", "installation" })
         {
             var folder = Path.Combine(root, "cache", area); if (!SafeTree(root, folder)) continue;
             foreach (var candidate in Directory.EnumerateDirectories(folder))
             {
                 var name = Path.GetFileName(candidate); var length = area == "packages" ? 32 : 64;
+                if (area == "installation") { if (Regex.IsMatch(name, "\\Aruntime-[a-fA-F0-9]{32}\\z") && SafeTree(root, candidate)) result.Add(new(candidate, true, TreeBytes(candidate))); continue; }
                 if (!Regex.IsMatch(name, "\\A[a-fA-F0-9]{" + length + "}\\z") || string.Equals(candidate, active, StringComparison.OrdinalIgnoreCase) || string.Equals(candidate, channel, StringComparison.OrdinalIgnoreCase) || area == "channels" && keep.Contains(name)) continue;
                 if (SafeTree(root, candidate)) result.Add(new(candidate, true, TreeBytes(candidate)));
             }
@@ -59,7 +60,7 @@ public static class UpdateCache
     {
         if (!path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return false;
         var relative = Path.GetRelativePath(root, path).Replace('\\', '/');
-        return Regex.IsMatch(relative, "\\Acache/downloads/[a-fA-F0-9]{64}\\.download(?:\\.[a-fA-F0-9]{32}\\.tmp)?\\z") || Regex.IsMatch(relative, "\\Acache/packages/[a-fA-F0-9]{32}\\z") || Regex.IsMatch(relative, "\\Acache/channels/[a-fA-F0-9]{64}\\z") || Regex.IsMatch(relative, "\\Aself-updates/[a-fA-F0-9]{32}\\z");
+        return Regex.IsMatch(relative, "\\Acache/downloads/[a-fA-F0-9]{64}\\.download(?:\\.[a-fA-F0-9]{32}\\.tmp)?\\z") || Regex.IsMatch(relative, "\\Acache/packages/[a-fA-F0-9]{32}\\z") || Regex.IsMatch(relative, "\\Acache/channels/[a-fA-F0-9]{64}\\z") || Regex.IsMatch(relative, "\\Acache/installation/runtime-[a-fA-F0-9]{32}\\z") || Regex.IsMatch(relative, "\\Aself-updates/[a-fA-F0-9]{32}\\z");
     }
     private static bool IsLink(string path) => (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
     private static bool SafeTree(string root, string path)
