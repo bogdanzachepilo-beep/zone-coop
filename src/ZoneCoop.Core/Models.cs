@@ -58,6 +58,7 @@ public sealed class Preferences
     // Private to this computer; never part of a public release or channel.
     public string? OperatorScript { get; set; }
     public bool AutoUpdateLauncher { get; set; } = true;
+    public string? ProfileDirectory { get; set; }
 }
-public sealed record GameProfile(string GameDir, string Nick, string ProfileDirectory);
+public sealed record GameProfile(string GameDir, string Nick, string ProfileDirectory, string? FileSystemConfig = null);
 public sealed record InstallState(string Version, IReadOnlyList<string> Different) { public bool Matches => Different.Count == 0; }

@@ -16,23 +16,24 @@ internal sealed partial class MainForm
     private void BuildLayout()
     {
         Text = "Zone Coop"; Icon = Artwork.Icon(); BackColor = Background; ForeColor = Ink; Font = new Font("Segoe UI", 10); FormBorderStyle = FormBorderStyle.None; ClientSize = new Size(1152, 736); MinimumSize = new Size(1000, 675); StartPosition = FormStartPosition.CenterScreen; AutoScaleMode = AutoScaleMode.Dpi;
-        var backdrop = new ScenePanel { Dock = DockStyle.Fill }; Controls.Add(backdrop);
+        DoubleBuffered = true; Padding = new Padding(7); var backdrop = new ScenePanel { Dock = DockStyle.Fill }; Controls.Add(backdrop);
         var frame = Grid(); frame.BackColor = Color.Transparent; frame.RowCount = 2; frame.RowStyles.Add(new RowStyle(SizeType.Absolute, 42)); frame.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); backdrop.Controls.Add(frame);
         frame.Controls.Add(BuildChrome(), 0, 0); var workspace = ClearPanel(); frame.Controls.Add(workspace, 0, 1);
-        _shell = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty, Visible = _preview };
+        _shell = new SurfaceGrid { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty, Visible = _preview }; _shell.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         _shell.BackColor = Color.Transparent; _shell.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 216)); _shell.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); workspace.Controls.Add(_shell);
         var railSurface = new GlassPanel { Dock = DockStyle.Fill, Margin = new Padding(8, 0, 0, 10) }; _shell.Controls.Add(railSurface, 0, 0);
         var rail = Grid(); rail.BackColor = Color.Transparent; rail.Padding = new Padding(14, 20, 14, 14); rail.RowCount = 8;
-        foreach (var height in new[] { 104, 74, 36, 234, 0, 46, 18, 42 }) rail.RowStyles.Add(height == 0 ? new RowStyle(SizeType.Percent, 100) : new RowStyle(SizeType.Absolute, height)); railSurface.Controls.Add(rail);
+        foreach (var height in new[] { 94, 68, 28, 252, 0, 44, 12, 38 }) rail.RowStyles.Add(height == 0 ? new RowStyle(SizeType.Percent, 100) : new RowStyle(SizeType.Absolute, height)); railSurface.Controls.Add(rail);
         var brand = ClearPanel(); var mark = new BrandMark { Bounds = new Rectangle(4, 1, 58, 58) }; brand.Controls.Add(mark);
         var logo = TextLabel("ZONE\nCOOP", 17, Ink); logo.Font = new Font("Segoe UI", 17, FontStyle.Bold); logo.Location = new Point(75, 0); brand.Controls.Add(logo);
         var tag = TextLabel("СВІЙ СЕРВЕР. СПІЛЬНА ЗОНА.", 7.2f, Muted); tag.Location = new Point(5, 78); brand.Controls.Add(tag); rail.Controls.Add(brand, 0, 0);
         var identity = new GlassPanel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, 4) }; var profileCaption = TextLabel("ВАШ ПРОФІЛЬ", 7.5f, Muted); profileCaption.Location = new Point(14, 11); identity.Controls.Add(profileCaption);
         _profile.Font = new Font("Segoe UI", 12, FontStyle.Bold); _profile.AutoSize = false; _profile.AutoEllipsis = true; _profile.SetBounds(14, 30, 154, 28); identity.Controls.Add(_profile); rail.Controls.Add(identity, 0, 1);
         var menuCaption = TextLabel("МЕНЮ", 7.5f, Muted); menuCaption.Margin = new Padding(8, 16, 0, 0); rail.Controls.Add(menuCaption, 0, 2);
-        var navs = Grid(); navs.RowCount = 5; for (int i = 0; i < 5; i++) navs.RowStyles.Add(new RowStyle(SizeType.Percent, 20));
+        var navs = Grid(); navs.RowCount = 6; for (int i = 0; i < 6; i++) navs.RowStyles.Add(new RowStyle(SizeType.Percent, 100f / 6));
         _homeNav = Nav("Грати", "play", true); _downloadsNav = Nav("Завантаження", "download"); var settings = Nav("Налаштування", "settings"); var logs = Nav("Журнал", "folder"); var help = Nav("Як оновлювати", "help");
-        foreach (var nav in new[] { _homeNav, _downloadsNav, settings, logs, help }) navs.Controls.Add(nav); rail.Controls.Add(navs, 0, 3);
+        var profiles = Nav("Профілі", "profile"); profiles.Click += (_, _) => Profiles(); _profile.Click += (_, _) => Profiles(); _profile.Cursor = Cursors.Hand;
+        foreach (var nav in new[] { _homeNav, _downloadsNav, profiles, settings, logs, help }) navs.Controls.Add(nav); rail.Controls.Add(navs, 0, 3);
         var shortcut = Nav("Створити ярлик", "desktop"); shortcut.AccessibleDescription = "Створити ярлик Zone Coop на робочому столі"; rail.Controls.Add(shortcut, 0, 5);
         var foot = TextLabel("Лаунчер " + Program.AppVersion + "\nG.A.M.M.A. · RayLink", 8, Muted); foot.Margin = new Padding(8, 0, 0, 0); rail.Controls.Add(foot, 0, 7);
         var scene = ClearPanel(); _shell.Controls.Add(scene, 1, 0);
@@ -47,13 +48,13 @@ internal sealed partial class MainForm
         var deck = new GlassPanel { Dock = DockStyle.Fill, Margin = Padding.Empty, Padding = new Padding(22, 18, 22, 14) }; content.Controls.Add(deck, 0, 2);
         var deckBody = Grid(); deckBody.BackColor = Color.Transparent; deckBody.RowCount = 8;
         foreach (var height in new[] { 51, 22, 56, 29, 4, 64, 36, 0 }) deckBody.RowStyles.Add(height == 0 ? new RowStyle(SizeType.Percent, 100) : new RowStyle(SizeType.Absolute, height)); deck.Controls.Add(deckBody);
-        var serverRow = ClearPanel(); var serverCaption = TextLabel("НАШ КООП-СЕРВЕР", 7.5f, Muted); serverCaption.Location = Point.Empty; serverRow.Controls.Add(serverCaption); _server.Location = new Point(-1, 17); _server.Font = new Font("Segoe UI", 13); serverRow.Controls.Add(_server);
+        var serverRow = ClearPanel(); _serverCaption.Location = Point.Empty; serverRow.Controls.Add(_serverCaption); _server.Location = new Point(-1, 17); _server.Font = new Font("Segoe UI", 13); serverRow.Controls.Add(_server);
         _location.AutoSize = false; _location.AutoEllipsis = true; _location.TextAlign = ContentAlignment.MiddleRight; _location.Anchor = AnchorStyles.Top | AnchorStyles.Right; serverRow.Controls.Add(_location); serverRow.Resize += (_, _) => _location.SetBounds(Math.Max(270, serverRow.Width - 300), 17, Math.Min(300, serverRow.Width - 270), 24); deckBody.Controls.Add(serverRow, 0, 0);
         deckBody.Controls.Add(TextLabel("У ЦЬОМУ ВИПУСКУ", 7.5f, Accent), 0, 1); _notes.AutoSize = false; _notes.AutoEllipsis = true; _notes.Font = new Font("Segoe UI", 9.5f); _notes.Dock = DockStyle.Fill; deckBody.Controls.Add(_notes, 0, 2);
         _status.AutoSize = false; _status.AutoEllipsis = true; _status.Font = new Font("Segoe UI", 9); _status.Dock = DockStyle.Fill; deckBody.Controls.Add(_status, 0, 3); deckBody.Controls.Add(_progress, 0, 4);
         var actions = Grid(3); actions.Padding = new Padding(0, 12, 0, 0); actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 37)); actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34)); actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 29));
         _play.Font = new Font("Segoe UI", 11, FontStyle.Bold); foreach (var button in new[] { _play, _check, _repair }) { button.Dock = DockStyle.Fill; button.Margin = new Padding(0, 0, 8, 3); actions.Controls.Add(button); } _repair.Margin = new Padding(0, 0, 0, 3); deckBody.Controls.Add(actions, 0, 5);
-        var optional = new FlowLayoutPanel { Dock = DockStyle.Fill, BackColor = Color.Transparent, WrapContents = false, Margin = Padding.Empty }; foreach (var button in new[] { _appUpdate, _operator, _cancel }) { button.Height = 32; button.Width = 163; button.Font = new Font("Segoe UI", 9); optional.Controls.Add(button); } deckBody.Controls.Add(optional, 0, 6);
+        var optional = new SurfaceFlow { Dock = DockStyle.Fill, BackColor = Color.Transparent, WrapContents = false, Margin = Padding.Empty }; foreach (var button in new[] { _appUpdate, _operator, _cancel }) { button.Height = 32; button.Width = 163; button.Font = new Font("Segoe UI", 9); optional.Controls.Add(button); } deckBody.Controls.Add(optional, 0, 6);
         _launcherState.Dock = DockStyle.Fill; _launcherState.AutoSize = false; _launcherState.AutoEllipsis = true; deckBody.Controls.Add(_launcherState, 0, 7);
         BuildDownloads(scene); _appUpdate.Visible = _operator.Visible = _cancel.Visible = false;
         _play.Click += async (_, _) => await Work(PlayOrInstallAsync); _homeNav.Click += (_, _) => ShowDownloads(false); _downloadsNav.Click += (_, _) => ShowDownloads(true);
@@ -62,12 +63,12 @@ internal sealed partial class MainForm
         shortcut.Click += (_, _) => { try { var path = DesktopShortcut.Create(); _status.Text = "Ярлик Zone Coop створено на робочому столі."; } catch (Exception error) { MessageBox.Show(error.Message, "Zone Coop"); } };
         help.Click += (_, _) => MessageBox.Show("Один раз оберіть свою готову GAMMA у налаштуваннях.\n\n«Завантаження» показує стан модів і лаунчера. Оновлення лаунчера перевіряється при запуску й встановлюється автоматично. Моди та рушій встановлюються разом після натискання кнопки оновлення.\n\nСтарі завантаження можна видалити в налаштуваннях. Поточний пакет і резервна копія останнього оновлення залишаться.\n\nДля власника сервера є необов'язковий локальний admin-game.ps1 у налаштуваннях.", "Як оновлювати Zone Coop", MessageBoxButtons.OK, MessageBoxIcon.Information);
         _startup = new StartupOverlay { Visible = !_preview }; workspace.Controls.Add(_startup); _startup.BringToFront(); _status.TextChanged += (_, _) => { _startup.Message = _status.Text; _downloadStatus.Text = _status.Text; }; _progress.ValueChanged += (_, _) => _downloadProgress.Value = _progress.Value;
-        Shown += async (_, _) => { if (_preview) return; await Work(async () => { try { await InitializeAsync(); if (LauncherUpdateAvailable && _preferences.AutoUpdateLauncher) await UpdateLauncherAsync(); } finally { if (!_restarting) await ShowWorkspaceAsync(); } }); };
+        Shown += async (_, _) => { if (_preview) return; StartServerMonitor(); await Work(async () => { try { await InitializeAsync(); if (LauncherUpdateAvailable && _preferences.AutoUpdateLauncher) await UpdateLauncherAsync(); } finally { if (!_restarting) await ShowWorkspaceAsync(); } }); };
         FormClosing += (_, e) => { if (_applying) { e.Cancel = true; _status.Text = "Дочекайтеся завершення встановлення."; } else _cancellation?.Cancel(); };
     }
-    private static TableLayoutPanel Grid(int columns = 1) { var grid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = columns, Margin = Padding.Empty, Padding = Padding.Empty }; if (columns == 1) grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); return grid; }
-    private static Panel ClearPanel() => new() { Dock = DockStyle.Fill, BackColor = Color.Transparent, Margin = Padding.Empty };
-    private static Label TextLabel(string text, float size, Color color) => new() { Text = text, AutoSize = true, Font = new Font("Segoe UI", size), ForeColor = color, BackColor = Color.Transparent, Margin = Padding.Empty };
+    private static TableLayoutPanel Grid(int columns = 1) { var grid = new SurfaceGrid { Dock = DockStyle.Fill, ColumnCount = columns, Margin = Padding.Empty, Padding = Padding.Empty }; if (columns == 1) grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); return grid; }
+    private static Panel ClearPanel() => new SurfacePanel { Dock = DockStyle.Fill, BackColor = Color.Transparent, Margin = Padding.Empty };
+    private static Label TextLabel(string text, float size, Color color) => new SurfaceLabel { Text = text, AutoSize = true, Font = new Font("Segoe UI", size), ForeColor = color, BackColor = Color.Transparent, Margin = Padding.Empty };
     private static LauncherButton Button(string text, bool primary = false) => new() { Text = text, Primary = primary, Width = 170, Height = 38, Font = new Font("Segoe UI", 9.3f, primary ? FontStyle.Bold : FontStyle.Regular), Margin = new Padding(0, 0, 8, 5) };
     private static LauncherButton Nav(string text, string glyph, bool selected = false) => new() { Text = text, Navigation = true, Glyph = glyph, Selected = selected, Dock = DockStyle.Fill, Font = new Font("Segoe UI", 10), Margin = new Padding(0, 2, 0, 3) };
     private async Task ShowWorkspaceAsync()

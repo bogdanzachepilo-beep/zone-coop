@@ -70,7 +70,7 @@ public static class GameFiles
     {
         ValidateServer(server);
         var info = new ProcessStartInfo(Path.Combine(profile.GameDir, "bin", "AnomalyCoopDX11AVX.exe")) { WorkingDirectory = profile.GameDir, UseShellExecute = false };
-        foreach (var arg in new[] { "-fsltx", "fsgame_a.ltx", "-smap2048", "-silent_error_mode", "-coop_nick", profile.Nick, "-coop_connect", server }) info.ArgumentList.Add(arg);
+        foreach (var arg in new[] { "-fsltx", profile.FileSystemConfig ?? "fsgame_a.ltx", "-smap2048", "-silent_error_mode", "-coop_nick", profile.Nick, "-coop_connect", server }) info.ArgumentList.Add(arg);
         foreach (var key in info.Environment.Keys.Where(value => value.StartsWith("RAYLINK_STEAM_", StringComparison.OrdinalIgnoreCase)).ToArray()) info.Environment.Remove(key);
         return info;
     }

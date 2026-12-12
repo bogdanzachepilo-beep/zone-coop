@@ -77,6 +77,8 @@ static class Program
         await TestAsync("cancelled download is not installed", async () => { using var cancel = new CancellationTokenSource(); cancel.Cancel(); using var client = new HttpClient(new FakeHttp((_, token) => { token.ThrowIfCancellationRequested(); return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)); })); var updates = new TrustedUpdates(rsa.ExportSubjectPublicKeyInfoPem(), client); try { await updates.FetchAsync(updates.Verify(payload, signature), channel.Package, Folder("download-cancel"), null, cancel.Token); throw new Exception("Cancellation ignored"); } catch (OperationCanceledException) { } });
         Test("real signed starter and60 payloads", () => { var publicKey = File.ReadAllText("channel-public.pem"); using var client = new HttpClient(); var updates = new TrustedUpdates(publicKey, client); var release = Path.GetFullPath("../../outputs/Zone-Coop-Release/coop-0.5.10"); var feed = updates.LoadLocal(Path.Combine(release, "Zone-Coop/bundled")); var extracted = TrustedUpdates.Extract(Path.Combine(release, "zone-coop-pack.zip"), Folder("real-pack")); Assert(TrustedUpdates.InspectPackage(extracted, feed.Data.GameVersion).Files.Count == 60); var online = updates.Verify(File.ReadAllBytes(Path.Combine(release, "channel.json")), File.ReadAllText(Path.Combine(release, "channel.sig"))); Assert(online.Data.Launcher?.Version == "0.1.0" && online.Data.Package.Url.StartsWith("https://github.com/bogdanzachepilo-beep/zone-coop/releases/download/")); });
         CacheTests.Run(Test, Folder);
+        ProfileTests.Run(Test, Folder);
+        await ServerTests.Run(TestAsync);
         Console.WriteLine($"ZONE COOP TESTS: {_pass} passed, {_fail} failed. Scratch: {Scratch}");
         return _fail == 0 ? 0 : 1;
     }

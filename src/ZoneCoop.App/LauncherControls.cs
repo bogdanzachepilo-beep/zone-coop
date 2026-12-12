@@ -19,23 +19,20 @@ internal static class Artwork
         using var shade = new LinearGradientBrush(bounds, Color.FromArgb(115 + darken, 9, 17, 14), Color.FromArgb(15 + darken, 9, 17, 14), 0f); g.FillRectangle(shade, bounds);
     }
 }
-internal sealed class ScenePanel : Panel
+internal sealed class ScenePanel : SurfacePanel
 {
     public ScenePanel() { DoubleBuffered = true; ResizeRedraw = true; }
-    protected override void OnPaintBackground(PaintEventArgs e) { if (Width > 0 && Height > 0) Artwork.Scene(e.Graphics, ClientRectangle); }
+    protected override void OnPaintBackground(PaintEventArgs e) => SurfacePainting.Paint(this, e.Graphics);
 }
-internal sealed class GlassPanel : Panel
+internal sealed class GlassPanel : SurfacePanel
 {
     public GlassPanel() { SetStyle(ControlStyles.SupportsTransparentBackColor | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true); BackColor = Color.Transparent; }
-    protected override void OnPaint(PaintEventArgs e)
-    {
-        e.Graphics.SmoothingMode = SmoothingMode.AntiAlias; using var path = BrandArt.Rounded(new RectangleF(.5f, .5f, Width - 1, Height - 1), 12 * DeviceDpi / 96f);
-        using var fill = new SolidBrush(Color.FromArgb(225, 17, 26, 22)); using var edge = new Pen(Color.FromArgb(75, 139, 158, 137)); e.Graphics.FillPath(fill, path); e.Graphics.DrawPath(edge, path); base.OnPaint(e);
-    }
+    protected override void OnPaintBackground(PaintEventArgs e) => SurfacePainting.Paint(this, e.Graphics, true);
 }
 internal sealed class BrandMark : Control
 {
     public BrandMark() { SetStyle(ControlStyles.SupportsTransparentBackColor | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true); BackColor = Color.Transparent; }
+    protected override void OnPaintBackground(PaintEventArgs e) => SurfacePainting.Paint(this, e.Graphics);
     protected override void OnPaint(PaintEventArgs e) => BrandArt.Draw(e.Graphics, new RectangleF(0, 0, Width, Height));
 }
 internal sealed class LauncherButton : Button
@@ -45,12 +42,13 @@ internal sealed class LauncherButton : Button
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)] public bool Selected { get; set; }
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)] public string Glyph { get; set; } = "";
     private bool _hover;
-    public LauncherButton() { FlatStyle = FlatStyle.Flat; FlatAppearance.BorderSize = 0; UseVisualStyleBackColor = false; DoubleBuffered = true; Cursor = Cursors.Hand; }
+    public LauncherButton() { FlatStyle = FlatStyle.Flat; FlatAppearance.BorderSize = 0; UseVisualStyleBackColor = false; DoubleBuffered = true; Cursor = Cursors.Hand; SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true); }
+    protected override void OnPaintBackground(PaintEventArgs e) => SurfacePainting.Paint(this, e.Graphics);
     protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
     protected override void OnMouseLeave(EventArgs e) { _hover = false; Invalidate(); base.OnMouseLeave(e); }
     protected override void OnPaint(PaintEventArgs e)
     {
-        var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; float dpi = DeviceDpi / 96f;
+        var g = e.Graphics; SurfacePainting.Paint(this, g); g.SmoothingMode = SmoothingMode.AntiAlias; float dpi = DeviceDpi / 96f;
         var fill = Primary ? Color.FromArgb(220, 185, 116) : Selected ? Color.FromArgb(50, 65, 52) : _hover && Enabled ? Color.FromArgb(43, 57, 46) : Color.FromArgb(27, 39, 32);
         if (!Enabled) fill = Color.FromArgb(28, 34, 30);
         using var shape = BrandArt.Rounded(new RectangleF(.5f, .5f, Width - 1, Height - 1), 8 * dpi); using var brush = new SolidBrush(fill); g.FillPath(brush, shape);
@@ -72,6 +70,7 @@ internal sealed class LauncherButton : Button
             case "folder": g.DrawLines(p, [new PointF(3, 19), new PointF(3, 5), new PointF(10, 5), new PointF(13, 8), new PointF(21, 8), new PointF(21, 19), new PointF(3, 19)]); break;
             case "help": g.DrawEllipse(p, 3, 3, 18, 18); g.DrawArc(p, 8, 6, 8, 8, 205, 250); g.DrawLine(p, 12, 13, 12, 15); g.DrawEllipse(p, 11.5f, 18, 1, 1); break;
             case "desktop": g.DrawRectangle(p, 2, 4, 20, 13); g.DrawLine(p, 12, 17, 12, 21); g.DrawLine(p, 8, 21, 16, 21); g.DrawLine(p, 6, 13, 15, 7); g.DrawLines(p, [new PointF(10, 7), new PointF(15, 7), new PointF(15, 12)]); break;
+            case "profile": g.DrawEllipse(p, 8, 3, 8, 8); g.DrawArc(p, 4, 14, 16, 14, 180, 180); break;
         }
         g.Restore(saved);
     }

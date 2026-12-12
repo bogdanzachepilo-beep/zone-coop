@@ -48,7 +48,7 @@ internal sealed partial class MainForm : Form
     private async Task InitializeAsync()
     {
         if (string.IsNullOrWhiteSpace(_preferences.GameDir)) _preferences.GameDir = GameFiles.FindRememberedGame();
-        if (!string.IsNullOrWhiteSpace(_preferences.GameDir)) { try { _game = GameFiles.ReadProfile(_preferences.GameDir); } catch (Exception error) { Program.Log(error.Message); } }
+        if (!string.IsNullOrWhiteSpace(_preferences.GameDir)) { try { _game = ResolveProfile(_preferences.GameDir); } catch (Exception error) { Program.Log(error.Message); } }
         var bundle = Path.Combine(AppContext.BaseDirectory, "bundled");
         if (Directory.Exists(bundle)) _channel = _updates.LoadLocal(bundle);
         if (_preferences.CachedChannelFolder is string cached && Directory.Exists(cached))
@@ -61,7 +61,7 @@ internal sealed partial class MainForm : Form
             catch (Exception error) { Program.Log(error.Message); }
         }
         if (_channel is not null) await PreparePackageAsync();
-        RefreshDetails(); _status.Text = _game is null ? "Оберіть папку готової гри в налаштуваннях." : "Готово. Перевірте оновлення або натисніть «Грати».";
+        RefreshDetails(); _status.Text = _game is null ? _preferences.GameDir is null ? "Оберіть папку готової гри в налаштуваннях." : "Створіть або оберіть профіль у вкладці «Профілі»." : "Готово. Перевірте оновлення або натисніть «Грати».";
         if (!string.IsNullOrWhiteSpace(_config.FeedUrl))
         {
             try { await CheckOnlineAsync(); }
@@ -110,27 +110,29 @@ internal sealed partial class MainForm : Form
     private void RefreshDetails()
     {
         _version.Text = _channel is null ? "Пакет не вибрано" : _channel.Data.GameVersion;
-        _profile.Text = _game?.Nick ?? "Профіль ще не вибрано"; _location.Text = _game?.GameDir ?? "Налаштування → Папка гри";
+        _profile.Text = _game?.Nick ?? "Обрати профіль"; _location.Text = _game?.GameDir ?? _preferences.GameDir ?? "Налаштування → Папка гри";
         _server.Text = _channel?.Data.Server ?? "159.224.186.228:27961";
         _notes.Text = _channel is null ? "Підключіть канал оновлень або використайте повний стартовий ZIP Zone Coop." : string.Join(Environment.NewLine, _channel.Data.Notes.Take(3).Select(note => "• " + note));
         RefreshActions();
+        if (!_preview) _ = RefreshServerAsync();
     }
     private void RefreshActions()
     {
         bool matches = false;
         try { matches = _game is not null && _manifest is not null && GameFiles.Inspect(_game.GameDir, _manifest).Matches; }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { _status.Text = "Не вдалося прочитати файли гри. Перевірте вибрану папку."; }
+        catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException) { _status.Text = "Не вдалося прочитати файли гри. Перевірте вибрану папку."; }
         _gameFilesMatch = matches;
-        _play.Text = _game is null ? "Обрати папку гри" : matches ? "Грати  →" : "Встановити / оновити";
+        _play.Text = _game is null ? _preferences.GameDir is null ? "Обрати папку гри" : "Обрати профіль" : matches ? "Грати  →" : "Встановити / оновити";
         foreach (var button in new[] { _play, _check, _repair, _appUpdate, _operator }) button.Enabled = !_busy;
         _repair.Enabled = !_busy && _game is not null && _manifest is not null;
         _operator.Visible = !string.IsNullOrWhiteSpace(_preferences.OperatorScript);
         _appUpdate.Visible = LauncherUpdateAvailable;
+        RefreshServerActions();
         RefreshVersionState();
     }
     private async Task PlayOrInstallAsync()
     {
-        if (_game is null) { Settings(); return; }
+        if (_game is null) { Profiles(); return; }
         if (_channel is null || _manifest is null || _packageFolder is null) throw new InvalidOperationException("Спочатку перевірте оновлення.");
         if (TrustedUpdates.VersionOf(_channel.Data.MinimumLauncherVersion) > TrustedUpdates.VersionOf(Program.AppVersion)) throw new InvalidOperationException("Для цього пакета спочатку оновіть сам лаунчер.");
         if (!GameFiles.Inspect(_game.GameDir, _manifest).Matches)
@@ -138,10 +140,11 @@ internal sealed partial class MainForm : Form
             _applying = true; RefreshDownloads(); _status.Text = "Зберігаємо попередні файли та встановлюємо пакет…";
             var message = await PackageInstall.InstallAsync(_packageFolder, _game, _manifest); Program.Log(message); _applying = false; _status.Text = "Пакет встановлено. Можна натиснути «Грати»."; return;
         }
+        if (!await RequireServerAsync()) return;
         if (Process.GetProcessesByName("AnomalyCoopDX11AVX").Length > 0) throw new InvalidOperationException("GAMMA вже запущена.");
         // Read the profile again: never launch a different character using a
         // nickname cached before another launcher rebuilt fsgame_a.ltx.
-        _game = GameFiles.ReadProfile(_game.GameDir);
+        _game = ProfilesStore.PrepareLaunch(ResolveProfile(_game.GameDir));
         using var gameProcess = Process.Start(GameFiles.PlayInfo(_game, _channel.Data.Server)) ?? throw new IOException("Не вдалося запустити GAMMA.");
         SavePreferences(); _status.Text = "GAMMA запущена. Гарної гри!";
     }
@@ -163,6 +166,7 @@ internal sealed partial class MainForm : Form
     }
     private async Task PlayOperatorAsync()
     {
+        if (!await RequireServerAsync()) return;
         if (_game is null || _manifest is null || !GameFiles.Inspect(_game.GameDir, _manifest).Matches) throw new InvalidOperationException("Спочатку встановіть поточний пакет і оберіть свою гру.");
         var script = _preferences.OperatorScript;
         if (script is null || !File.Exists(script) || !script.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Оберіть свій локальний admin-game.ps1 у налаштуваннях.");
@@ -191,14 +195,15 @@ internal sealed partial class MainForm : Form
         {
             try
             {
-                var found = GameFiles.ReadProfile(game.Text.Trim());
+                var gameRoot = PlayerProfiles.ValidateGame(game.Text.Trim()); GameProfile? found = null;
+                try { found = ResolveProfile(gameRoot); } catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException) { }
                 if (!string.IsNullOrWhiteSpace(op.Text) && (!File.Exists(op.Text) || !op.Text.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase))) throw new IOException("Операторський сценарій не знайдено.");
-                _game = found; _preferences.GameDir = found.GameDir; _preferences.AutoUpdateLauncher = automatic.Checked; _preferences.OperatorScript = string.IsNullOrWhiteSpace(op.Text) ? null : Path.GetFullPath(op.Text); SavePreferences(); dialog.DialogResult = DialogResult.OK;
+                _game = found; _preferences.GameDir = gameRoot; _preferences.AutoUpdateLauncher = automatic.Checked; _preferences.OperatorScript = string.IsNullOrWhiteSpace(op.Text) ? null : Path.GetFullPath(op.Text); SavePreferences(); dialog.DialogResult = DialogResult.OK;
             }
             catch (Exception error) { MessageBox.Show(error.Message, "Zone Coop"); }
         };
         dialog.ShowDialog(this); RefreshDetails();
     }
     private void SavePreferences() { if (!_preview) Json.Save(_preferencesPath, _preferences); }
-    protected override void Dispose(bool disposing) { if (disposing) { _http.Dispose(); _cancellation?.Dispose(); _startup?.Dispose(); } base.Dispose(disposing); }
+    protected override void Dispose(bool disposing) { if (disposing) { _serverLifetime.Cancel(); _serverTimer.Dispose(); _http.Dispose(); _cancellation?.Dispose(); _startup?.Dispose(); } base.Dispose(disposing); }
 }
