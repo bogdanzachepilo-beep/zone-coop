@@ -25,7 +25,7 @@ internal sealed partial class MainForm
             Program.Log("Background update: " + error.Message);
             if (IsDisposed || _lifetime.IsCancellationRequested) return;
             _onlineFailed = true; RefreshVersionState();
-            if (!_busy) _status.Text = _channel is not null ? "Оновлення недоступні. Збережений перевірений пакет готовий до гри." : "Оновлення недоступні. Відкрийте стартовий ZIP з диска у вкладці «Завантаження».";
+            if (!_busy) _status.Text = _channel is not null ? "Онлайн-перевірка недоступна. Збережений пакет доступний локально." : "Оновлення недоступні. Відкрийте стартовий ZIP з диска у вкладці «Завантаження».";
         }
     }
     private static bool ProcessRunning()

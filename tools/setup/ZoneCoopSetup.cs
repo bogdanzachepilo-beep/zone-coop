@@ -53,9 +53,9 @@ namespace ZoneCoopSetup
             AddLabel("ВСТАНОВЛЕННЯ     /     ПАПКА     /     ГОТОВО", 37, 91, 9, gold, false);
             title = AddLabel("Ваша спільна Зона.", 34, 137, 28, ForeColor, true);
             description = AddLabel("Лаунчер та онлайн-пакет для готової GAMMA.\nВбудовані файли встановлюються без GitHub.\nПовну GAMMA можна завантажити пізніше з лаунчера.", 38, 207, 11, ForeColor, false); description.Size = new Size(560, 86);
-            AddLabel("Папка лаунчера", 38, 313, 10, gold, false);
-            folder = new TextBox { Text = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "ZoneCoop"), Location = new Point(38, 343), Width = 475, BackColor = Color.FromArgb(26, 35, 30), ForeColor = ForeColor, BorderStyle = BorderStyle.FixedSingle }; Controls.Add(folder);
-            browse = MakeButton("Обрати…", 525, 339, 105, false); browse.Click += delegate { using (var picker = new FolderBrowserDialog { Description = "Оберіть окрему папку для лаунчера Zone Coop.", SelectedPath = folder.Text }) { if (picker.ShowDialog(this) == DialogResult.OK) folder.Text = picker.SelectedPath; } };
+            AddLabel("Місце встановлення — папку Zone Coop буде створено автоматично", 38, 313, 10, gold, false);
+            folder = new TextBox { Text = Installer.InstallDirectory(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs")), Location = new Point(38, 343), Width = 475, BackColor = Color.FromArgb(26, 35, 30), ForeColor = ForeColor, BorderStyle = BorderStyle.FixedSingle }; Controls.Add(folder);
+            browse = MakeButton("Обрати…", 525, 339, 105, false); browse.Click += delegate { using (var picker = new FolderBrowserDialog { Description = "Оберіть місце. Всередині буде автоматично створено папку Zone Coop.", SelectedPath = Path.GetDirectoryName(folder.Text) }) { if (picker.ShowDialog(this) == DialogResult.OK) folder.Text = Installer.InstallDirectory(picker.SelectedPath); } };
             shortcut = new CheckBox { Text = "Створити ярлик на робочому столі", Checked = true, Location = new Point(38, 391), AutoSize = true, BackColor = Color.Transparent, ForeColor = ForeColor }; Controls.Add(shortcut);
             launch = new CheckBox { Text = "Відкрити Zone Coop після встановлення", Checked = true, Location = new Point(38, 423), AutoSize = true, BackColor = Color.Transparent, ForeColor = ForeColor }; Controls.Add(launch);
             status = AddLabel("Виберіть папку та натисніть «Встановити».", 38, 472, 10, ForeColor, false); status.Size = new Size(650, 30);
@@ -78,7 +78,7 @@ namespace ZoneCoopSetup
             if (installed) { if (launch.Checked) Process.Start(new ProcessStartInfo(Path.Combine(folder.Text, "ZoneCoop.exe")) { WorkingDirectory = folder.Text, UseShellExecute = true }); Close(); return; }
             try
             {
-                var target = Installer.ValidateTarget(folder.Text); folder.Text = target;
+                var target = Installer.ValidateTarget(Installer.InstallDirectory(folder.Text)); folder.Text = target;
                 working = true; next.Enabled = browse.Enabled = folder.Enabled = shortcut.Enabled = launch.Enabled = false; progress.Visible = true; progress.Style = ProgressBarStyle.Marquee; title.Text = "Встановлюємо Zone Coop…"; status.Text = "Перевіряємо вбудований пакет і зберігаємо файли.";
                 await Task.Run(delegate { Installer.Install(target); });
                 if (shortcut.Checked) { try { Installer.Shortcut(target); } catch (Exception error) { MessageBox.Show("Файли встановлено. Ярлик не створено: " + error.Message, "Zone Coop"); } }
@@ -94,6 +94,13 @@ namespace ZoneCoopSetup
     {
         internal static string LauncherVersion { get { return Assembly.GetExecutingAssembly().GetName().Version.ToString(3); } }
         internal static string GameVersion { get { return ReadResource("ZoneCoop.game-version").Trim(); } }
+        internal static string InstallDirectory(string parent)
+        {
+            if (string.IsNullOrWhiteSpace(parent) || !Path.IsPathRooted(parent)) throw new IOException("Оберіть локальне місце встановлення.");
+            var full = Path.GetFullPath(parent); var name = new DirectoryInfo(full).Name;
+            if (name.Equals("Zone Coop", StringComparison.OrdinalIgnoreCase) || name.Equals("ZoneCoop", StringComparison.OrdinalIgnoreCase) || (File.Exists(Path.Combine(full, "ZoneCoop.exe")) && File.Exists(Path.Combine(full, "launcher-config.json")))) return full;
+            return Path.Combine(full, "Zone Coop");
+        }
         internal static Stream Resource(string name) { var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(name); if (stream == null) throw new InvalidDataException("Відсутній вбудований файл: " + name); return stream; }
         private static string ReadResource(string name) { using (var reader = new StreamReader(Resource(name))) return reader.ReadToEnd(); }
         private static string Hash(string path) { using (var sha = SHA256.Create()) using (var stream = File.OpenRead(path)) return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "").ToLowerInvariant(); }
@@ -185,6 +192,7 @@ namespace ZoneCoopSetup
             if (File.ReadAllText(Path.Combine(old, "test.txt")) != "old" || File.ReadAllText(Path.Combine(old, "unrelated.txt")) != "keep") throw new Exception("Rollback or unrelated files failed.");
             var unrelated = Path.Combine(output, "unrelated-folder"); Directory.CreateDirectory(unrelated); File.WriteAllText(Path.Combine(unrelated, "keep.txt"), "keep");
             try { ValidateTarget(unrelated); throw new Exception("Nonempty folder accepted."); } catch (IOException) { }
+            if (InstallDirectory(output) != Path.Combine(output, "Zone Coop") || InstallDirectory(Path.Combine(output, "Zone Coop")) != Path.Combine(output, "Zone Coop") || InstallDirectory(target) != target) throw new Exception("Automatic setup subfolder failed.");
             var serializer = new JavaScriptSerializer(); File.WriteAllText(Path.Combine(output, "setup-result.json"), serializer.Serialize(new { version = LauncherVersion, game = GameVersion, signature = "valid", installedFiles = Directory.GetFiles(source, "*", SearchOption.AllDirectories).Length, rollbackPassed = true, unrelatedFolderRefused = true, noNetwork = true }));
             DeleteOwned(output, stage);
         }

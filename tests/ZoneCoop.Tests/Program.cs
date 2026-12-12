@@ -81,6 +81,7 @@ static class Program
         ProfileTests.Run(Test, Folder);
         await ServerTests.Run(TestAsync);
         await NetworkTests.Run(Test, TestAsync, Folder);
+        ManagedTests.Run(Test, Folder);
         Console.WriteLine($"ZONE COOP TESTS: {_pass} passed, {_fail} failed. Scratch: {Scratch}");
         return _fail == 0 ? 0 : 1;
     }

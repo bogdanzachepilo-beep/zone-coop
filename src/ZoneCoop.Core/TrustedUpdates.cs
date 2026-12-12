@@ -37,6 +37,7 @@ public sealed class TrustedUpdates(string publicKeyPem, HttpClient http, TimeSpa
         CheckArtifact(channel.Package);
         if (channel.Launcher is not null) { CheckArtifact(channel.Launcher); VersionOf(channel.Launcher.Version ?? ""); }
         if (channel.Installation is not null) CheckArtifact(channel.Installation);
+        if (channel.Content is not null) CheckArtifact(channel.Content);
         return new(channel, payload, signature.Trim(), origin, localDirectory);
     }
     private static void CheckArtifact(Artifact artifact)

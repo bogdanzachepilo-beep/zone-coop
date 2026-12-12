@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory=$true)][string]$PackDir,
     [Parameter(Mandatory=$true)][string]$LauncherExe,
     [string]$InstallationZip,
+    [string]$ContentZip,
     [string]$Repository='bogdanzachepilo-beep/zone-coop',
     [string]$KeyFile=(Join-Path $PSScriptRoot '..\..\zone-coop-signing\channel-private.pem'),
     [string]$OutputDir=(Join-Path $PSScriptRoot '..\..\..\outputs\Zone-Coop-Release'),
@@ -51,12 +52,23 @@ $offline=[ordered]@{schema=1;product='zone-coop';gameVersion=$version;minimumLau
 $compactStarter=Join-Path $releaseDir 'offline\Zone-Coop'
 [IO.Directory]::CreateDirectory((Join-Path $compactStarter 'bundled'))|Out-Null
 $compact=[ordered]@{schema=1;product='zone-coop';gameVersion=$version;minimumLauncherVersion='0.2.1';server=$Server;notes=$notes;package=$offline.package}
+if($ContentZip){
+    $contentFile=(Resolve-Path -LiteralPath $ContentZip).Path
+    $contentHash=(Get-FileHash -LiteralPath $contentFile).Hash.ToLowerInvariant();$contentBytes=(Get-Item -LiteralPath $contentFile).Length
+    Copy-Item -LiteralPath $contentFile -Destination (Join-Path $releaseDir 'zone-coop-content.zip') -Force
+    Copy-Item -LiteralPath $contentFile -Destination (Join-Path $starter 'bundled\zone-coop-content.zip') -Force
+    Copy-Item -LiteralPath $contentFile -Destination (Join-Path $compactStarter 'bundled\zone-coop-content.zip') -Force
+    $online.content=[ordered]@{url=$base+'zone-coop-content.zip';sha256=$contentHash;bytes=$contentBytes}
+    $offline.content=[ordered]@{url='zone-coop-content.zip';sha256=$contentHash;bytes=$contentBytes}
+    $compact.content=$offline.content
+    $online.minimumLauncherVersion=$offline.minimumLauncherVersion=$compact.minimumLauncherVersion='0.2.2'
+}
 if($InstallationZip){
     $bootstrap=(Resolve-Path -LiteralPath $InstallationZip).Path
     Copy-Item -LiteralPath $bootstrap -Destination (Join-Path $releaseDir 'zone-coop-installation.zip') -Force
     Copy-Item -LiteralPath $bootstrap -Destination (Join-Path $starter 'bundled\zone-coop-installation.zip') -Force
     $hash=(Get-FileHash -LiteralPath $bootstrap).Hash.ToLowerInvariant();$length=(Get-Item -LiteralPath $bootstrap).Length
-    $online.minimumLauncherVersion=$offline.minimumLauncherVersion='0.2.0'
+    if(-not $ContentZip){$online.minimumLauncherVersion=$offline.minimumLauncherVersion='0.2.0'}
     $online.installation=[ordered]@{url=$base+'zone-coop-installation.zip';sha256=$hash;bytes=$length}
     $offline.installation=[ordered]@{url='zone-coop-installation.zip';sha256=$hash;bytes=$length}
 }
@@ -80,8 +92,9 @@ ZONE COOP — лаунчер $launcherVersion, пакет $version
 2. Запустіть ZoneCoop.exe. Один раз оберіть готову GAMMA
    з bin, gamedata і fsgame_a.ltx. У «Профілі» оберіть чинного персонажа
    або створіть свій профіль Zone Coop. Новий профіль — новий персонаж.
-3. Натисніть «Встановити / оновити», якщо пакет відрізняється, а потім «Грати».
-   GAMMA та MO2 під час встановлення мають бути закриті.
+3. Натисніть «Підготувати онлайн-гру». Лаунчер створить окрему
+   папку Zone Coop Online поруч із GAMMA, лише з потрібними серверу модами.
+   Потім натисніть «Грати». Вихідна GAMMA і ключ персонажа залишаються вашими.
 4. Головне вікно відкривається з локальним пакетом, без очікування GitHub.
    Перевірка оновлень і завантаження нового лаунчера працюють у фоні. У вкладці
    «Завантаження» можна перевірити стан і вручну оновити пакет гри.
@@ -140,6 +153,8 @@ $instructions=@"
 Додайте channel.json, channel.sig, zone-coop-pack.zip, ZoneCoop.exe
 та Zone-Coop-Launcher-$launcherVersion-pack-$version.zip з цієї папки.
 Додайте також Zone-Coop-Launcher-$launcherVersion-source.zip із вихідним кодом.
+Додайте ZoneCoopSetup.exe, Zone-Coop-Launcher.zip, Zone-Coop-Offline.zip
+і zone-coop-content.zip (якщо еталон серверних модів підготовлений).
 Зробіть його latest лише після перевірки пакета та узгодження сервера.
 Ключ підпису НЕ завантажувати. Його приватна резервна копія потрібна
 для всіх майбутніх оновлень цього лаунчера.

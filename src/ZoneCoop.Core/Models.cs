@@ -33,6 +33,7 @@ public sealed class Channel
     public Artifact Package { get; set; } = new();
     public Artifact? Launcher { get; set; }
     public Artifact? Installation { get; set; }
+    public Artifact? Content { get; set; }
 }
 public sealed record VerifiedChannel(Channel Data, byte[] Payload, string Signature, Uri? Origin, string? LocalDirectory);
 public sealed class PackFile

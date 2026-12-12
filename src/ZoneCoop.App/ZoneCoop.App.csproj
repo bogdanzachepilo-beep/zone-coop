@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework><UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <AssemblyName>ZoneCoop</AssemblyName><RootNamespace>ZoneCoop</RootNamespace><Version>0.2.1</Version><Product>Zone Coop Launcher</Product><ApplicationIcon>Assets/zone-coop.ico</ApplicationIcon>
+    <AssemblyName>ZoneCoop</AssemblyName><RootNamespace>ZoneCoop</RootNamespace><Version>0.2.2</Version><Product>Zone Coop Launcher</Product><ApplicationIcon>Assets/zone-coop.ico</ApplicationIcon>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier><RuntimeFrameworkVersion>10.0.16</RuntimeFrameworkVersion><SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile><EnableCompressionInSingleFile>true</EnableCompressionInSingleFile><IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <PublishTrimmed>false</PublishTrimmed><DebugType>none</DebugType><IncludeSymbolsInSingleFile>false</IncludeSymbolsInSingleFile>

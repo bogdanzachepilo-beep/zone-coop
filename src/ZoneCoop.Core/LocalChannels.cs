@@ -17,7 +17,7 @@ public static class LocalChannels
         // Copy only signed, verified artifacts; never copy keys or arbitrary files.
         if (channel.LocalDirectory is not null)
         {
-            foreach (var artifact in new[] { channel.Data.Package, channel.Data.Launcher, channel.Data.Installation }.OfType<Artifact>())
+            foreach (var artifact in new[] { channel.Data.Package, channel.Data.Launcher, channel.Data.Installation, channel.Data.Content }.OfType<Artifact>())
             {
                 if (Path.GetFileName(artifact.Url) != artifact.Url || artifact.Url.Contains(':')) throw new InvalidDataException("Некоректне ім'я локального пакета.");
                 var source = Path.Combine(channel.LocalDirectory, artifact.Url);
@@ -35,4 +35,15 @@ public static class LocalChannels
     public static IEnumerable<VerifiedChannel> StartupOrder(IEnumerable<VerifiedChannel> channels) => channels
         .OrderByDescending(channel => TrustedUpdates.VersionOf(channel.Data.GameVersion))
         .ThenByDescending(channel => channel.LocalDirectory is not null);
+    public static VerifiedChannel? PreferredMetadata(IEnumerable<VerifiedChannel> channels) => channels
+        .OrderByDescending(channel => TrustedUpdates.VersionOf(channel.Data.GameVersion))
+        .ThenByDescending(channel => TrustedUpdates.VersionOf(channel.Data.MinimumLauncherVersion))
+        .ThenByDescending(channel => channel.Data.Content is not null)
+        .ThenByDescending(channel => TrustedUpdates.VersionOf(channel.Data.Launcher?.Version ?? "0.0.0"))
+        .ThenByDescending(channel => channel.LocalDirectory is not null).FirstOrDefault();
+    public static VerifiedChannel? ContentSource(VerifiedChannel? prepared, VerifiedChannel? available)
+    {
+        if (prepared?.LocalDirectory is not null && prepared.Data.Content is not null && prepared.Data.Content.Sha256 == available?.Data.Content?.Sha256) return prepared;
+        return available?.Data.Package.Sha256 == prepared?.Data.Package.Sha256 ? available : prepared;
+    }
 }

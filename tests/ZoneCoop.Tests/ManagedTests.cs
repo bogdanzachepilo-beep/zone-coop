@@ -1,0 +1,46 @@
+using ZoneCoop;
+
+internal static class ManagedTests
+{
+    private static void Assert(bool value, string message = "Managed game assertion failed") { if (!value) throw new Exception(message); }
+    private static void Put(string root, string file, string text) { var path = Path.Combine(root, file); Directory.CreateDirectory(Path.GetDirectoryName(path)!); File.WriteAllText(path, text); }
+    private static void Refused(Action action) { try { action(); } catch (InvalidDataException) { return; } throw new Exception("Invalid managed path accepted"); }
+    public static void Run(Action<string, Action> test, Func<string, string> folder)
+    {
+        var host = folder("managed/host/game"); var source = folder("managed/client/game"); var package = folder("managed/package"); var content = folder("managed/content");
+        foreach (var root in new[] { host, source })
+        {
+            Put(root, "bin/AnomalyCoopDX11AVX.exe", "verified engine"); Put(root, "fsgame_a.ltx", "$fs_root$=false|false|.\\\n");
+            Put(root, "gamedata/configs/system.ltx", "[system]\nvalue=1\n"); Put(root, "gamedata/scripts/trader_autoinject.script", "function original()\nreturn true\nend\n");
+            Put(root, "gamedata/meshes/item.ogf", "verified mesh"); Put(root, "db/mods/test.db0", "archive bytes"); Put(root, "gamedata/textures/ui/test.dds", "private texture"); Put(root, "gamedata/sounds/test.ogg", "private sound");
+            Put(root, "gamedata/configs/axr_options.ltx", "personal options"); Put(root, "appdata/coop_player.key", "private identity untouched");
+        }
+        Put(package, "bin/AnomalyCoopDX11AVX.exe", "verified engine"); Put(content, "fsgame-template.ltx", "$fs_root$=false|false|.\\\n$app_data_root$=true|false|$fs_root$|appdata\\\n");
+        Put(content, "repairs/gamedata/scripts/trader_autoinject.script", File.ReadAllText(Path.Combine(host, "gamedata/scripts/trader_autoinject.script")));
+        var snapshot = ManagedGame.Capture(host, "0.5.11", "159.224.186.228:27961"); Json.Save(Path.Combine(content, "content.json"), snapshot);
+        string[] extras = ["scripts/redone_da_radiation_zones.script", "scripts/redone_da_runtime_conversion.script", "scripts/redone_radiation_zones.script", "scripts/redone_radiation_zones_map_agr.script", "scripts/redone_radiation_zones_map_trc.script", "scripts/redone_radiation_zones_mcm.script", "configs/items/items/items_anm_filters.ltx", "configs/items/items/items_oxygentanks.ltx", "configs/text/eng/st_items_oxygentank.xml", "configs/text/eng/st_redone_radiation_zones.xml", "configs/text/rus/st_items_oxygentank.xml", "configs/text/rus/st_redone_radiation_zones.xml", "meta.ini", "meshes/anomaly_weapons/hud_hands_animation/zz_filter_hands.omf", "meshes/dynamics/weapons/mask_filter/filter_model_1.ogf", "meshes/dynamics/weapons/mask_filter/filter_model_2.ogf", "meshes/dynamics/weapons/mask_filter/filter_model_3.ogf"];
+        foreach (var path in extras) Put(source, "gamedata/" + path, "leftover mod"); Put(source, "gamedata/scripts/trader_autoinject.script", "incompatible injection");
+        ManagedPlan plan = ManagedGame.Plan(source, snapshot, package, content); const string hash = "test-signed-content-hash";
+        test("native content scope excludes artwork and runtime settings", () => { Assert(!ManagedGame.Included("gamedata/textures/ui/test.dds") && !ManagedGame.Included("gamedata/sounds/test.ogg") && !ManagedGame.Included("gamedata/configs/axr_options.ltx") && !ManagedGame.Included("gamedata/configs/localization.ltx") && !ManagedGame.Included("gamedata/configs/foo_cache.ltx") && ManagedGame.Included("gamedata/meta.ini") && ManagedGame.Included("gamedata/meshes/filter.ogf")); });
+        test("signed server snapshot validates required engine and system files", () => Assert(ManagedGame.Load(content, snapshot.GameVersion, snapshot.Server).Files.Count == 5));
+        test("native-hidden files and Thumbs.db do not change the host mod list", () => { Put(host, "gamedata/scripts/hidden.script", "not loaded by native FS"); File.SetAttributes(Path.Combine(host, "gamedata/scripts/hidden.script"), FileAttributes.Hidden); Put(host, "gamedata/Thumbs.db", "windows thumbnail"); Assert(ManagedGame.Capture(host, snapshot.GameVersion, snapshot.Server).Files.Count == snapshot.Files.Count); });
+        test("all17 screenshot leftovers are excluded and changed trader helper uses verified repair", () => { Assert(plan.Extra.Count == 17 && plan.Missing.Count == 0); Assert(plan.Sources["gamedata/scripts/trader_autoinject.script"].StartsWith(content)); });
+        test("separate online view keeps source mods, character key and visuals unchanged", () =>
+        {
+            var identity = TrustedUpdates.Hash(Path.Combine(source, "appdata/coop_player.key")); var original = TrustedUpdates.Hash(Path.Combine(source, "gamedata/scripts/trader_autoinject.script"));
+            var online = ManagedGame.Build(plan, content, hash); Assert(ManagedGame.Ready(plan, hash));
+            Assert(TrustedUpdates.Hash(Path.Combine(source, "appdata/coop_player.key")) == identity && TrustedUpdates.Hash(Path.Combine(source, "gamedata/scripts/trader_autoinject.script")) == original);
+            Assert(extras.All(file => File.Exists(Path.Combine(source, "gamedata", file)) && !File.Exists(Path.Combine(online, "gamedata", file))));
+            Assert(File.ReadAllText(Path.Combine(online, "gamedata/textures/ui/test.dds")) == "private texture" && File.ReadAllText(Path.Combine(online, "gamedata/configs/axr_options.ltx")) == "personal options");
+        });
+        test("CRLF and LF text remain compatible", () => { var file = snapshot.Files.Single(file => file.File.EndsWith("system.ltx")); Put(source, file.File, "[system]\r\nvalue=1\r\n"); Assert(ManagedGame.Matches(Path.Combine(source, file.File), file)); });
+        test("source BOM differences are normalized for the native server manifest", () => { var file = snapshot.Files.Single(file => file.File.EndsWith("system.ltx")); File.WriteAllBytes(Path.Combine(source, file.File), [239,187,191,..System.Text.Encoding.UTF8.GetBytes("[system]\r\nvalue=1\r\n")]); Assert(ManagedGame.Matches(Path.Combine(source, file.File), file, canonicalizeSource: true) && !ManagedGame.Matches(Path.Combine(source, file.File), file)); var corrected = ManagedGame.Plan(source, snapshot, package, content); ManagedGame.Build(corrected, content, hash); Assert(ManagedGame.Ready(corrected, hash)); });
+        test("native CRCRLF line endings are preserved rather than normalized twice", () => { var localHost = folder("managed/crcrlf-host"); var localSource = folder("managed/crcrlf-source"); foreach (var root in new[] { localHost, localSource }) { Put(root, "bin/AnomalyCoopDX11AVX.exe", "verified engine"); Put(root, "fsgame_a.ltx", "fs"); Put(root, "gamedata/configs/system.ltx", "[system]\r\r\nvalue=1\r\n"); } var native = ManagedGame.Capture(localHost, snapshot.GameVersion, snapshot.Server); var mixed = ManagedGame.Plan(localSource, native, package, content); ManagedGame.Build(mixed, content, hash); Assert(ManagedGame.Ready(mixed, hash)); });
+        test("extra mod in managed game invalidates ready state", () => { Put(plan.Destination, "gamedata/scripts/new_bad_mod.script", "bad"); Assert(!ManagedGame.Ready(plan, hash)); ManagedGame.Build(plan, content, hash); Assert(ManagedGame.Ready(plan, hash)); });
+        test("failed rebuild retains previous verified online game", () => { try { ManagedGame.Build(plan, content, hash, afterFile: _ => throw new IOException("injected copy failure")); throw new Exception("Failure not injected"); } catch (IOException) { } Assert(ManagedGame.Ready(plan, hash)); });
+        test("unknown base version blocks preparing a misleading ready game", () => { Put(source, "gamedata/configs/system.ltx", "different gameplay"); var missing = ManagedGame.Plan(source, snapshot, package, content); Assert(missing.Missing.Contains("gamedata/configs/system.ltx")); Refused(() => ManagedGame.Build(missing, content, hash)); Assert(ManagedGame.Ready(plan, hash)); });
+        test("managed payload path cannot escape owned game", () => { foreach (var path in new[] { "../file", "gamedata/scripts/../../outside.script", "gamedata/scripts/evil:stream.script", "appdata/coop_player.key", "gamedata/private.key", "bin/other.exe" }) Refused(() => ManagedGame.ValidatePath(path)); });
+        test("unrelated destination is never replaced", () => { var other = folder("managed/other/game"); Put(other, "bin/AnomalyCoopDX11AVX.exe", "verified engine"); Put(other, "fsgame_a.ltx", "fs"); var target = ManagedGame.Destination(other); Put(target, "keep.txt", "user files"); var forged = plan with { Source = other, Destination = target }; Refused(() => ManagedGame.Build(forged, content, hash)); Assert(File.ReadAllText(Path.Combine(target, "keep.txt")) == "user files"); });
+        test("owned cleanup unlinks visual junction without deleting source artwork", () => { var parent = Path.GetDirectoryName(plan.Destination)!; foreach (var previous in Directory.EnumerateDirectories(parent, "previous-*")) ManagedGame.DeleteOwned(previous, parent, source); Assert(File.ReadAllText(Path.Combine(source, "gamedata/textures/ui/test.dds")) == "private texture" && ManagedGame.Ready(plan, hash)); });
+    }
+}

@@ -63,7 +63,7 @@ internal sealed partial class MainForm : Form
             try { candidates.Add(LocalChannels.Load(_updates, cached)); }
             catch (Exception error) { Program.Log(error.Message); }
         }
-        _availableChannel = LocalChannels.StartupOrder(candidates).FirstOrDefault();
+        _availableChannel = LocalChannels.PreferredMetadata(candidates);
         // Startup must never depend on GitHub. Metadata without a downloaded
         // archive cannot displace a usable bundled release, including a tie.
         foreach (var candidate in LocalChannels.StartupOrder(candidates))
@@ -73,13 +73,14 @@ internal sealed partial class MainForm : Form
         }
         RefreshDetails(); _status.Text = _game is null ? _preferences.GameDir is null ? "Оберіть папку готової гри в налаштуваннях." : "Створіть або оберіть профіль у вкладці «Профілі»." : "Готово. Перевірте оновлення або натисніть «Грати».";
         if (_channel is null) _status.Text = "Немає завантаженого пакета. Відкрийте стартовий ZIP з диска у вкладці «Завантаження».";
+        else if (HasServerContent && _game is not null) _status.Text = "Натисніть «Підготувати онлайн-гру», щоб перевірити весь набір серверних модів.";
     }
     private async Task CheckOnlineAsync()
     {
         if (string.IsNullOrWhiteSpace(_config.FeedUrl)) throw new InvalidOperationException("Онлайн-канал ще не налаштований. Вбудований пакет доступний для гри.");
         _status.Text = "Перевіряємо новий випуск Zone Coop…";
         await CheckChannelAsync(Token);
-        _status.Text = PackageUpdateAvailable ? "Доступний пакет " + AvailableChannel!.Data.GameVersion + ". Завантажте його у вкладці «Завантаження»." : "Перевірено. Збережений пакет готовий до гри.";
+        _status.Text = PackageUpdateAvailable ? "Доступний пакет " + AvailableChannel!.Data.GameVersion + ". Завантажте його у вкладці «Завантаження»." : HasServerContent && !ManagedReady ? "Версія патча актуальна. Натисніть «Підготувати онлайн-гру» для перевірки всіх модів." : "Опис оновлень перевірено.";
     }
     private async Task CheckChannelAsync(CancellationToken token)
     {
@@ -119,10 +120,11 @@ internal sealed partial class MainForm : Form
     private void RefreshActions()
     {
         bool matches = false;
-        try { matches = _game is not null && _manifest is not null && GameFiles.Inspect(_game.GameDir, _manifest).Matches; }
+        try { matches = HasServerContent ? ManagedReady : _game is not null && _manifest is not null && GameFiles.Inspect(_game.GameDir, _manifest).Matches; }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException) { _status.Text = "Не вдалося прочитати файли гри. Перевірте вибрану папку."; }
         _gameFilesMatch = matches;
         _play.Text = _game is null ? _preferences.GameDir is null ? AvailableChannel?.Data.Installation is not null ? "Встановити GAMMA" : "Обрати папку гри" : "Обрати профіль" : PackageUpdateAvailable ? "Завантажити оновлення" : matches ? "Грати  →" : "Встановити / оновити";
+        if (HasServerContent && _game is not null) { _gameFilesMatch = ManagedReady; _play.Text = PackageUpdateAvailable ? "Завантажити оновлення" : ManagedReady ? "Грати  →" : "Підготувати онлайн-гру"; }
         foreach (var button in new[] { _play, _check, _repair, _appUpdate, _operator }) button.Enabled = !_busy;
         _repair.Enabled = !_busy && _game is not null && _manifest is not null;
         _operator.Visible = !string.IsNullOrWhiteSpace(_preferences.OperatorScript);
@@ -135,8 +137,12 @@ internal sealed partial class MainForm : Form
         if (_game is null) { if (_preferences.GameDir is null && AvailableChannel?.Data.Installation is not null) await InstallGammaAsync(); else Profiles(); return; }
         if (PackageUpdateAvailable) await PreparePackageAsync(AvailableChannel);
         if (_channel is null || _manifest is null || _packageFolder is null) throw new InvalidOperationException("Спочатку перевірте оновлення.");
-        if (TrustedUpdates.VersionOf(_channel.Data.MinimumLauncherVersion) > TrustedUpdates.VersionOf(Program.AppVersion)) throw new InvalidOperationException("Для цього пакета спочатку оновіть сам лаунчер.");
-        if (!GameFiles.Inspect(_game.GameDir, _manifest).Matches)
+        if (TrustedUpdates.VersionOf((AvailableChannel ?? _channel).Data.MinimumLauncherVersion) > TrustedUpdates.VersionOf(Program.AppVersion)) throw new InvalidOperationException("Для цього пакета спочатку оновіть сам лаунчер.");
+        if (HasServerContent)
+        {
+            if (await PrepareOnlineGameAsync()) return;
+        }
+        else if (!GameFiles.Inspect(_game.GameDir, _manifest).Matches)
         {
             _applying = true; RefreshDownloads(); _status.Text = "Зберігаємо попередні файли та встановлюємо пакет…";
             var message = await PackageInstall.InstallAsync(_packageFolder, _game, _manifest); Program.Log(message); _applying = false; _status.Text = "Пакет встановлено. Можна натиснути «Грати»."; return;
@@ -145,14 +151,16 @@ internal sealed partial class MainForm : Form
         if (Process.GetProcessesByName("AnomalyCoopDX11AVX").Length > 0) throw new InvalidOperationException("GAMMA вже запущена.");
         // Read the profile again: never launch a different character using a
         // nickname cached before another launcher rebuilt fsgame_a.ltx.
-        _game = ProfilesStore.PrepareLaunch(ResolveProfile(_game.GameDir));
-        using var gameProcess = Process.Start(GameFiles.PlayInfo(_game, _channel.Data.Server)) ?? throw new IOException("Не вдалося запустити GAMMA.");
+        _game = ResolveProfile(_game.GameDir);
+        var launch = ProfilesStore.PrepareLaunch(OnlineProfile(_game));
+        using var gameProcess = Process.Start(GameFiles.PlayInfo(launch, _channel.Data.Server)) ?? throw new IOException("Не вдалося запустити GAMMA.");
         SavePreferences(); _status.Text = "GAMMA запущена. Гарної гри!";
     }
     private async Task RepairAsync()
     {
         if (_game is null || _channel is null) throw new InvalidOperationException("Спочатку оберіть готову гру.");
         await PreparePackageAsync();
+        if (HasServerContent) { await PrepareOnlineGameAsync(); return; }
         if (GameFiles.Inspect(_game.GameDir, _manifest!).Matches) { _status.Text = "Перевірено: усі файли справні."; return; }
         if (MessageBox.Show("Відновити лише файли пакета Zone Coop? Поточні змінені файли будуть збережені у резервній копії.", "Відновлення файлів", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
         _applying = true; RefreshDownloads(); _status.Text = "Відновлюємо файли…";
