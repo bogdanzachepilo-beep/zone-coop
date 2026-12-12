@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Text.Json;
+using System.Text;
 
 namespace ZoneCoop;
 
@@ -65,7 +66,7 @@ public static class FirstInstallation
     public static async Task<string> RunAsync(string runtime, string directory, IProgress<string>? progress, CancellationToken token)
     {
         var root = ValidateRoot(directory); Directory.CreateDirectory(root);
-        var info = new ProcessStartInfo(Path.Combine(runtime, "python/python.exe")) { WorkingDirectory = runtime, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+        var info = new ProcessStartInfo(Path.Combine(runtime, "python/python.exe")) { WorkingDirectory = runtime, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8 };
         foreach (var value in new[] { "-X", "utf8", Path.Combine(runtime, "zone_install.py"), "--root", root }) info.ArgumentList.Add(value);
         using var process = Process.Start(info) ?? throw new IOException("Не вдалося запустити інсталятор GAMMA.");
         using var cancel = token.Register(() => { try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { } });

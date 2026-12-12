@@ -33,10 +33,10 @@ def safe_parts(name):
     return parts
 
 def child(root,name):
-    root=Path(root).resolve();p=root.joinpath(*safe_parts(name))
+    root=Path(os.path.abspath(root));p=root.joinpath(*safe_parts(name))
     for q in [root,p,*p.parents]:
-        if q.exists() and q.is_symlink():raise ValueError('Папка містить посилання')
-        if q.exists() and getattr(q.stat(),'st_file_attributes',0)&0x400:raise ValueError('Папка містить junction/reparse point')
+        if q.is_symlink():raise ValueError('Папка містить посилання')
+        if q.exists() and getattr(q.lstat(),'st_file_attributes',0)&0x400:raise ValueError('Папка містить junction/reparse point')
     if not p.resolve().is_relative_to(root):raise ValueError('Шлях виходить за папку встановлення')
     return p
 
@@ -55,13 +55,13 @@ def download(url,cache,name=None,expected=None,algorithm='sha256'):
     https(url);cache=Path(cache);cache.mkdir(parents=True,exist_ok=True)
     name=name or unquote(urlparse(url).path.rsplit('/',1)[-1]);safe_parts(name)
     if '/' in name or '\\' in name:raise ValueError('Некоректне ім’я архіву')
-    final=child(cache,name);receipt=final.with_name(final.name+'.receipt.json')
+    final=child(cache,name);receipt=child(cache,name+'.receipt.json')
     if final.is_file():
         if expected and digest(final,algorithm).lower()==expected.lower():return final
         if not expected and receipt.is_file():
             rec=json.loads(receipt.read_text())
             if rec.get('url')==url and rec.get('sha256')==digest(final):return final
-    part=final.with_name(final.name+'.part');offset=part.stat().st_size if part.exists() else 0
+    part=child(cache,name+'.part');offset=part.stat().st_size if part.exists() else 0
     headers={'Range':f'bytes={offset}-'} if offset else {}
     with SESSION.get(url,stream=True,timeout=SESSION_TIMEOUT,headers=headers) as r:
         https(r.url);r.raise_for_status()
@@ -98,7 +98,7 @@ def extract(archive,to):
         for base,dirs,files in os.walk(to,followlinks=False):
             for name in dirs+files:
                 p=Path(base)/name
-                if p.is_symlink() or getattr(p.stat(),'st_file_attributes',0)&0x400:raise ValueError('Посилання в папці розпакування')
+                if p.is_symlink() or getattr(p.lstat(),'st_file_attributes',0)&0x400:raise ValueError('Посилання в папці розпакування')
     check_links()
     listing=seven(['l','-slt','-ba','-sccUTF-8',archive]);seen=set();total=0
     for block in re.split(r'\r?\n\r?\n',listing.strip()):
@@ -165,13 +165,15 @@ def mod_archive(row,cache,locks):
         if not filename or not expected:raise ValueError('Архів не зафіксовано для GAMMA 920: '+row[3])
         local=child(cache,filename)
         if local.is_file() and digest(local,'md5')==expected:return local
-        url=moddb_url(url)
+        try:url=moddb_url(url)
+        except requests.RequestException as error:
+            raise ValueError(f'ModDB недоступний. Завантажте {filename} з {row[4] if len(row)>4 else row[0]}, збережіть у {cache} та повторіть встановлення.')from error
     else:
         if not lock and len(row)>6 and re.fullmatch('[0-9a-fA-F]{32}',row[6]):filename,expected=row[5:7]
     return download(url,cache,filename,expected,algorithm)
 
 def install_mod(row,name,archive,mods,tmp):
-    target=child(mods,name);stamp=target/'.zone-archive.json';sha=digest(archive)
+    target=child(mods,name);stamp=child(target,'.zone-archive.json');sha=digest(archive)
     if stamp.is_file() and json.loads(stamp.read_text()).get('sha256')==sha:return
     with tempfile.TemporaryDirectory(dir=tmp,prefix='mod-') as temp:
         temp=Path(temp);extract(archive,temp)
@@ -225,7 +227,7 @@ def compose(anomaly,mods,enabled,overlay,game):
     (game/'fsgame.ltx').write_text(template,encoding='utf8')
 
 def run(root):
-    root=Path(root).absolute();marker=root/'.zone-install.json'
+    root=Path(root).absolute();marker=child(root,'.zone-install.json')
     if root.exists() and any(root.iterdir()) and not marker.is_file():raise ValueError('Оберіть порожню папку або попередню установку Zone Coop')
     child(root,'downloads');root.mkdir(parents=True,exist_ok=True)
     if marker.exists() and json.loads(marker.read_text()).get('product')!='zone-coop':raise ValueError('Ця папка не належить інсталятору Zone Coop')

@@ -19,6 +19,18 @@ if($version -notmatch '^\d+\.\d+\.\d+$' -or $manifest.base -ne 'b73'){throw 'Uns
 $archive=Join-Path $pack ('RayLink-Coop-Pack-MO2-b73-'+$version+'.zip')
 if(-not(Test-Path -LiteralPath $archive)){throw 'Build the reviewed game package first'}
 foreach($file in $manifest.files){if((Get-FileHash -LiteralPath (Join-Path $pack $file.file)).Hash -ine $file.sha256){throw 'Game payload hash mismatch'}}
+# Refuse an archive built before the current reviewed source/manifest.
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$zipCheck=[IO.Compression.ZipFile]::OpenRead($archive)
+try{
+    foreach($file in $manifest.files){
+        $entry=$zipCheck.GetEntry($file.file)
+        if(-not $entry){throw ('Game archive missing reviewed file: '+$file.file)}
+        $stream=$entry.Open()
+        try{$hash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($stream))}finally{$stream.Dispose()}
+        if($hash -ine $file.sha256){throw ('Game archive is stale: '+$file.file)}
+    }
+}finally{$zipCheck.Dispose()}
 $launcherVersion=[Diagnostics.FileVersionInfo]::GetVersionInfo($exe).ProductVersion.Split('+')[0]
 if($launcherVersion -notmatch '^\d+\.\d+\.\d+$'){throw 'Launcher has no valid version'}
 $tag='coop-'+$version+'-launcher-'+$launcherVersion
