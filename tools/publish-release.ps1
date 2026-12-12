@@ -21,7 +21,7 @@ foreach($file in $manifest.files){if((Get-FileHash -LiteralPath (Join-Path $pack
 $launcherVersion=[Diagnostics.FileVersionInfo]::GetVersionInfo($exe).ProductVersion.Split('+')[0]
 if($launcherVersion -notmatch '^\d+\.\d+\.\d+$'){throw 'Launcher has no valid version'}
 $tag='coop-'+$version+'-launcher-'+$launcherVersion
-$releaseDir=Join-Path ([IO.Path]::GetFullPath($OutputDir)) ('coop-'+$version)
+$releaseDir=Join-Path ([IO.Path]::GetFullPath($OutputDir)) $tag
 $starter=Join-Path $releaseDir 'Zone-Coop'
 [IO.Directory]::CreateDirectory((Join-Path $starter 'bundled'))|Out-Null
 Copy-Item -LiteralPath $archive -Destination (Join-Path $releaseDir 'zone-coop-pack.zip') -Force
@@ -30,7 +30,7 @@ Copy-Item -LiteralPath $exe -Destination (Join-Path $starter 'ZoneCoop.exe') -Fo
 Copy-Item -LiteralPath $archive -Destination (Join-Path $starter 'bundled\zone-coop-pack.zip') -Force
 $base='https://github.com/'+$Repository+'/releases/download/'+$tag+'/'
 $config=[ordered]@{productName='Zone Coop';feedUrl='https://github.com/'+$Repository+'/releases/latest/download/channel.json';repository=$Repository}
-$notes=@('Пакет '+$version+' для нашого сервера.','Окремий прогрес і камери фракцій.','Оновлення модів і рушія встановлюються разом.')
+$notes=@(('Пакет '+$version+' для нашого сервера.'),'Окремий прогрес і камери фракцій.','Моди та рушій оновлюються разом.')
 $gameArtifact=[ordered]@{url=$base+'zone-coop-pack.zip';sha256=(Get-FileHash -LiteralPath $archive).Hash.ToLowerInvariant();bytes=(Get-Item -LiteralPath $archive).Length}
 $launcherArtifact=[ordered]@{url=$base+'ZoneCoop.exe';sha256=(Get-FileHash -LiteralPath $exe).Hash.ToLowerInvariant();bytes=(Get-Item -LiteralPath $exe).Length;version=$launcherVersion}
 $online=[ordered]@{schema=1;product='zone-coop';gameVersion=$version;minimumLauncherVersion='0.1.0';server=$Server;notes=$notes;package=$gameArtifact;launcher=$launcherArtifact}
@@ -56,9 +56,10 @@ ZONE COOP — лаунчер $launcherVersion, пакет $version
    з bin, gamedata і fsgame_a.ltx. Профіль має бути ваш власний.
 3. Натисніть «Встановити / оновити», якщо пакет відрізняється, а потім «Грати».
    GAMMA та MO2 під час встановлення мають бути закриті.
-4. Лаунчер перевіряє GitHub при запуску. Кнопка «Перевірити оновлення»
-   повторює перевірку вручну. Завантаження можна скасувати.
-   До першої публікації онлайн-канал недоступний; вбудований пакет працює.
+4. Лаунчер перевіряє GitHub і оновлює себе при запуску. У вкладці
+   «Завантаження» можна перевірити стан і вручну оновити пакет гри.
+5. Кнопка «Створити ярлик» створює ярлик на робочому столі.
+   У налаштуваннях можна очистити старі файли оновлень.
 
 Сервер: $Server
 Збереження, ключ персонажа й серверні речі лаунчер не змінює.
@@ -72,11 +73,30 @@ GAMMA / Anomaly треба вже мати. Цей лаунчер оновлює
 [IO.File]::WriteAllText((Join-Path $starter 'START-HERE-UA.txt'),$readme,[Text.UTF8Encoding]::new($false))
 $zip=Join-Path $releaseDir ('Zone-Coop-Launcher-'+$launcherVersion+'-pack-'+$version+'.zip')
 Compress-Archive -LiteralPath $starter -DestinationPath $zip -Force
+$projectRoot=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
+$sourcePaths=@('.gitignore','global.json','README.md','channel-public.pem','THIRD-PARTY-NOTICES.txt')
+foreach($directory in @('src','tools','tests','notices')){
+    $sourcePaths+=@(Get-ChildItem -LiteralPath (Join-Path $projectRoot $directory) -File -Recurse | Where-Object {$_.FullName -notmatch '\\(bin|obj|scratch|self-update-output|ui-[^\\]+)\\' -and $_.Extension -in @('.cs','.csproj','.ps1','.md','.txt','.png','.ico')} | ForEach-Object {[IO.Path]::GetRelativePath($projectRoot,$_.FullName)})
+}
+$sourceZip=Join-Path $releaseDir ('Zone-Coop-Launcher-'+$launcherVersion+'-source.zip')
+$sourceStream=[IO.File]::Create($sourceZip)
+try{
+    $sourceArchive=[IO.Compression.ZipArchive]::new($sourceStream,[IO.Compression.ZipArchiveMode]::Create,$true)
+    try{
+        foreach($relative in ($sourcePaths|Sort-Object -Unique)){
+            if($relative -match '(?i)(channel-private|operator\.key|coop_player\.key)'){throw 'Private file rejected from public source archive'}
+            $entry=$sourceArchive.CreateEntry($relative.Replace('\','/'),[IO.Compression.CompressionLevel]::Optimal)
+            $inputFile=[IO.File]::OpenRead((Join-Path $projectRoot $relative)); $entryStream=$entry.Open()
+            try{$inputFile.CopyTo($entryStream)}finally{$entryStream.Dispose();$inputFile.Dispose()}
+        }
+    }finally{$sourceArchive.Dispose()}
+}finally{$sourceStream.Dispose()}
 $instructions=@"
 Оновлення на GitHub: $Repository
 Створіть release з тегом $tag, не позначайте prerelease.
 Додайте channel.json, channel.sig, zone-coop-pack.zip, ZoneCoop.exe
 та Zone-Coop-Launcher-$launcherVersion-pack-$version.zip з цієї папки.
+Додайте також Zone-Coop-Launcher-$launcherVersion-source.zip із вихідним кодом.
 Зробіть його latest лише після перевірки пакета та узгодження сервера.
 Ключ підпису НЕ завантажувати. Його приватна резервна копія потрібна
 для всіх майбутніх оновлень цього лаунчера.

@@ -1,11 +1,14 @@
 **/bin/
 **/obj/
 **/publish/
+**/publish-*/
 **/*private*
 **/signing/
 **/cache/
 **/settings.local.json
 tests/scratch/
 tests/self-update-output/
+tests/ui-*/
 *.log
 preview*.png
+preview*.png.*

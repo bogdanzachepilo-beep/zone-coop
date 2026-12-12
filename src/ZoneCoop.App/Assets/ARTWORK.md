@@ -1,0 +1,9 @@
+# Zone Coop artwork
+
+`zone-background.png` is original artwork generated with the built-in image generation tool on 12 December 2026 for this project. It is embedded into the application. It does not reuse the RayLink launcher artwork.
+
+`zone-coop.ico` and `zone-coop-mark.png` are generated from the project's own `BrandArt.cs`: a campfire inside a compass. No letter Z is used in the mark. Regenerate with `dotnet run --project tools/BrandAssets -- src/ZoneCoop.App/Assets`.
+
+Final background prompt:
+
+Use case: stylized-concept. Asset type: original cinematic background artwork for the Windows desktop game launcher Zone Coop, wide 16:9 composition at high resolution. Primary request: atmospheric, sophisticated Eastern European exclusion-zone landscape, unmistakably an abandoned survival-game world, independently composed, not a recreation of any existing launcher screenshot. A lone small explorer in a weathered hooded protective coat with a backpack stands on a cracked concrete road in the right third, looking toward a distant overgrown industrial radar tower and ruined checkpoint. Wet asphalt, modest rusted guardrails, pine and birch silhouettes, low rolling mist, muted cold sage and charcoal palette, one subtle warm amber light in a distant guard hut. Soft overcast dawn, believable detailed concept art with photographic textures, cinematic depth, restrained contrast. Keep the left 50 percent mostly dark mist and soft trees, visually quiet for white launcher headings; right side carries the scene. Bottom quarter also dark and quiet for interface panels. Full bleed art only: absolutely no text, lettering, logos, UI, buttons, borders, symbols, watermarks, graphic overlays, close-up faces or weapons. It should feel premium, quiet and ominous, not bright green neon, not a copy of RayLink or official STALKER artwork.

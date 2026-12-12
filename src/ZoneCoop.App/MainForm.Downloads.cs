@@ -1,0 +1,37 @@
+namespace ZoneCoop;
+internal sealed partial class MainForm
+{
+    private void BuildDownloads(Panel scene)
+    {
+        _downloads = ClearPanel(); _downloads.Visible = false; scene.Controls.Add(_downloads);
+        var content = Grid(); content.BackColor = Color.Transparent; content.Padding = new Padding(34, 28, 34, 24); content.RowCount = 6;
+        foreach (var height in new[] { 112, 146, 146, 76, 58, 0 }) content.RowStyles.Add(height == 0 ? new RowStyle(SizeType.Percent, 100) : new RowStyle(SizeType.Absolute, height)); _downloads.Controls.Add(content);
+        var header = ClearPanel(); var caption = TextLabel("ЦЕНТР ОНОВЛЕНЬ", 8, Accent); caption.Location = Point.Empty; header.Controls.Add(caption); var title = TextLabel("Завантаження", 28, Ink); title.Font = new Font("Segoe UI", 28, FontStyle.Bold); title.Location = new Point(-3, 25); header.Controls.Add(title); content.Controls.Add(header, 0, 0);
+        content.Controls.Add(DownloadCard("Моди та рушій", "Один сумісний пакет для нашого сервера", _gameDownloadState, _downloadGame), 0, 1);
+        content.Controls.Add(DownloadCard("Лаунчер Zone Coop", "Автоматична перевірка та оновлення при запуску", _appDownloadState, _downloadApp), 0, 2);
+        var status = ClearPanel(); _downloadStatus.AutoSize = false; _downloadStatus.Dock = DockStyle.Fill; status.Controls.Add(_downloadStatus); _downloadProgress.Dock = DockStyle.Bottom; _downloadProgress.Height = 4; status.Controls.Add(_downloadProgress); status.Padding = new Padding(0, 18, 0, 8); content.Controls.Add(status, 0, 3);
+        var commands = new FlowLayoutPanel { Dock = DockStyle.Fill, BackColor = Color.Transparent, WrapContents = false, Margin = Padding.Empty, Padding = new Padding(0, 10, 0, 0) }; _downloadCheck.Width = 222; _downloadCancel.Width = 145; commands.Controls.Add(_downloadCheck); commands.Controls.Add(_downloadCancel); content.Controls.Add(commands, 0, 4);
+        var hint = TextLabel("Старі завантаження можна прибрати в налаштуваннях.\nПоточний пакет і остання резервна копія залишаться.", 9, Muted); hint.Dock = DockStyle.Fill; hint.Margin = new Padding(0, 14, 0, 0); content.Controls.Add(hint, 0, 5);
+        _downloadCheck.Click += async (_, _) => await Work(CheckOnlineAsync); _downloadApp.Click += async (_, _) => await Work(UpdateLauncherAsync); _downloadCancel.Click += (_, _) => _cancellation?.Cancel();
+        _downloadGame.Click += async (_, _) => await Work(async () => { if (_game is null) { Settings(); return; } if (_manifest is null || _packageFolder is null) { await CheckOnlineAsync(); } if (_manifest is not null && GameFiles.Inspect(_game.GameDir, _manifest).Matches) { _status.Text = "Моди та рушій уже відповідають поточній версії."; return; } await PlayOrInstallAsync(); });
+    }
+    private GlassPanel DownloadCard(string title, string detail, Label state, Button action)
+    {
+        var card = new GlassPanel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, 12), Padding = new Padding(20, 16, 20, 16) };
+        var rows = Grid(2); rows.BackColor = Color.Transparent; rows.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); rows.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 195)); rows.RowCount = 3; rows.RowStyles.Add(new RowStyle(SizeType.Absolute, 29)); rows.RowStyles.Add(new RowStyle(SizeType.Absolute, 23)); rows.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); card.Controls.Add(rows);
+        var name = TextLabel(title, 14, Ink); name.Font = new Font("Segoe UI", 14, FontStyle.Bold); rows.Controls.Add(name, 0, 0); var description = TextLabel(detail, 8.5f, Muted); description.AutoSize = false; description.AutoEllipsis = true; description.Dock = DockStyle.Fill; rows.Controls.Add(description, 0, 1); state.AutoSize = false; state.Dock = DockStyle.Fill; state.AutoEllipsis = true; state.Font = new Font("Segoe UI", 9); rows.Controls.Add(state, 0, 2); action.Dock = DockStyle.Fill; action.Margin = new Padding(16, 4, 0, 4); rows.Controls.Add(action, 1, 0); rows.SetRowSpan(action, 2); return card;
+    }
+    private void RefreshDownloads()
+    {
+        if (_downloadGame is null) return;
+        _gameDownloadState.Text = _channel is null ? "Пакет ще не обрано" : "Пакет " + _channel.Data.GameVersion + " · " + Bytes(_channel.Data.Package.Bytes) + "\n" + (_game is null ? "Оберіть свою підготовлену папку гри." : _gameFilesMatch ? "Встановлено. Файли відповідають версії сервера." : "Готовий до встановлення. Моди та рушій оновлюються разом.");
+        _appDownloadState.Text = "Версія " + Program.AppVersion + (LauncherUpdateAvailable ? " → доступна " + _channel?.Data.Launcher?.Version : _checkedOnline ? " · актуальна" : " · локальна");
+        _downloadGame.Text = _game is null ? "Обрати папку гри" : _gameFilesMatch ? "Перевірити файли" : "Оновити пакет"; _downloadGame.Enabled = !_busy; _downloadCheck.Enabled = !_busy; _downloadApp.Enabled = !_busy && LauncherUpdateAvailable; _downloadApp.Text = LauncherUpdateAvailable ? "Оновити лаунчер" : "Актуальна версія"; _downloadCancel.Enabled = _busy && !_applying;
+    }
+    private IReadOnlyList<CacheCandidate> CachePlan()
+    {
+        var hashes = new[] { _channel?.Data.Package.Sha256, _channel?.Data.Launcher?.Sha256 }.Where(value => value is not null).Cast<string>();
+        return UpdateCache.Plan(Program.DataRoot, _packageFolder, hashes, _preferences.CachedChannelFolder);
+    }
+    private static string Bytes(long bytes) => bytes >= 1024L * 1024 * 1024 ? (bytes / (1024d * 1024 * 1024)).ToString("0.0") + " ГБ" : (bytes / (1024d * 1024)).ToString("0.0") + " МБ";
+}

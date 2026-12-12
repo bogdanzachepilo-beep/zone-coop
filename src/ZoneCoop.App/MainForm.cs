@@ -4,13 +4,13 @@ using System.Text.Json;
 
 namespace ZoneCoop;
 
-internal sealed class MainForm : Form
+internal sealed partial class MainForm : Form
 {
-    private static readonly Color Background = Color.FromArgb(19, 23, 22), Surface = Color.FromArgb(28, 34, 31), Muted = Color.FromArgb(158, 169, 156), Accent = Color.FromArgb(221, 181, 103), Ink = Color.FromArgb(235, 237, 225);
+    private static readonly Color Background = Color.FromArgb(15, 20, 19), Surface = Color.FromArgb(22, 29, 26), Muted = Color.FromArgb(157, 173, 164), Accent = Color.FromArgb(220, 185, 116), Ink = Color.FromArgb(239, 242, 231);
     private readonly Label _status = TextLabel("Готуємо Zone Coop…", 11, Muted), _version = TextLabel("Пакет —", 25, Ink), _profile = TextLabel("Оберіть папку готової GAMMA", 11, Ink), _location = TextLabel("", 9, Muted), _server = TextLabel("159.224.186.228:27961", 13, Ink);
     private readonly Label _notes = TextLabel("", 11, Muted);
     private readonly Button _play = Button("Обрати папку гри", true), _check = Button("Перевірити оновлення"), _repair = Button("Відновити файли"), _appUpdate = Button("Оновити лаунчер"), _operator = Button("Адмінський запуск"), _cancel = Button("Скасувати");
-    private readonly ProgressBar _progress = new() { Dock = DockStyle.Fill, Height = 8, Style = ProgressBarStyle.Continuous };
+    private readonly LauncherProgress _progress = new() { Dock = DockStyle.Fill, Margin = Padding.Empty };
     private readonly HttpClient _http;
     private readonly TrustedUpdates _updates;
     private readonly LauncherConfig _config;
@@ -22,7 +22,7 @@ internal sealed class MainForm : Form
     private string? _packageFolder;
     private GameProfile? _game;
     private CancellationTokenSource? _cancellation;
-    private bool _busy, _applying;
+    private bool _busy, _applying, _checkedOnline, _restarting, _onlineFailed, _gameFilesMatch;
 
     public MainForm(bool preview)
     {
@@ -33,46 +33,7 @@ internal sealed class MainForm : Form
         _config = File.Exists(config) ? Json.Read<LauncherConfig>(File.ReadAllText(config)) : new LauncherConfig();
         try { _preferences = !preview && File.Exists(_preferencesPath) ? Json.Read<Preferences>(File.ReadAllText(_preferencesPath)) : new Preferences(); }
         catch (Exception error) when (error is IOException or JsonException) { _preferences = new Preferences(); }
-        Text = "Zone Coop"; BackColor = Background; ForeColor = Ink; Font = new Font("Segoe UI", 10); ClientSize = new Size(1030, 650); MinimumSize = new Size(920, 660); StartPosition = FormStartPosition.CenterScreen;
-        AutoScaleMode = AutoScaleMode.Dpi;
-        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1 }; layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 202)); layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); Controls.Add(layout);
-        var rail = new Panel { Dock = DockStyle.Fill, BackColor = Surface, Padding = new Padding(24, 33, 22, 20) }; layout.Controls.Add(rail, 0, 0);
-        var railFlow = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false }; rail.Controls.Add(railFlow);
-        var logo = TextLabel("ZONE\nCOOP", 27, Accent); logo.AutoSize = false; logo.Size = new Size(156, 112); logo.Font = new Font("Segoe UI", 27, FontStyle.Bold); railFlow.Controls.Add(logo);
-        var railTag = TextLabel("СВІЙ СЕРВЕР.\nСПІЛЬНА ЗОНА.", 8, Muted); railTag.Size = new Size(150, 70); railFlow.Controls.Add(railTag);
-        var nav = Button("Грати"); nav.Width = 154; nav.BackColor = Color.FromArgb(53, 62, 49); railFlow.Controls.Add(nav);
-        var settings = Button("Налаштування"); settings.Width = 154; railFlow.Controls.Add(settings);
-        var logs = Button("Відкрити журнал"); logs.Width = 154; railFlow.Controls.Add(logs);
-        var help = Button("Як оновлювати"); help.Width = 154; railFlow.Controls.Add(help);
-        var credit = TextLabel("ZONE COOP\nЛаунчер " + Program.AppVersion + "\nGAMMA / RayLink Engine", 8, Muted); credit.Size = new Size(155, 90); credit.Margin = new Padding(0, 38, 0, 0); railFlow.Controls.Add(credit);
-        var body = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(34, 26, 34, 22), ColumnCount = 1, RowCount = 6 };
-        foreach (var row in new[] { 74, 90, 90, 0, 42, 120 }) body.RowStyles.Add(row == 0 ? new RowStyle(SizeType.Percent, 100) : new RowStyle(SizeType.Absolute, row)); layout.Controls.Add(body, 1, 0);
-        var header = new Panel { Dock = DockStyle.Fill }; header.Controls.Add(TextLabel("Зона чекає.", 26, Ink)); var subtitle = TextLabel("G.A.M.M.A.  /  КООПЕРАТИВ", 9, Accent); subtitle.Location = new Point(1, 48); header.Controls.Add(subtitle); body.Controls.Add(header, 0, 0);
-        var release = Card("ПОТОЧНИЙ ПАКЕТ", _version); body.Controls.Add(release, 0, 1);
-        var identity = Card("ВАШ ПРОФІЛЬ", _profile); _profile.Font = new Font("Segoe UI", 13, FontStyle.Bold); _profile.Location = new Point(18, 26); _location.Location = new Point(18, 55); _location.MaximumSize = new Size(660, 25); _location.AutoEllipsis = true; identity.Controls.Add(_location); body.Controls.Add(identity, 0, 2);
-        var information = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, Padding = new Padding(0, 16, 0, 0) }; information.RowStyles.Add(new RowStyle(SizeType.Absolute, 23)); information.RowStyles.Add(new RowStyle(SizeType.Absolute, 30)); information.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        information.Controls.Add(TextLabel("СЕРВЕР", 8, Accent)); information.Controls.Add(_server); _notes.Dock = DockStyle.Fill; _notes.MaximumSize = new Size(690, 0); information.Controls.Add(_notes); body.Controls.Add(information, 0, 3);
-        var statusPanel = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 2, ColumnCount = 1 }; statusPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); statusPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, 6)); _status.Dock = DockStyle.Fill; _status.AutoEllipsis = true; statusPanel.Controls.Add(_status); statusPanel.Controls.Add(_progress); body.Controls.Add(statusPanel, 0, 4);
-        var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = true, AutoScroll = true, Padding = new Padding(0, 10, 0, 0) }; _play.Width = 205; _play.Height = 48; _check.Width = 205; _repair.Width = 173; foreach (var button in new[] { _play, _check, _repair, _appUpdate, _operator, _cancel }) actions.Controls.Add(button); body.Controls.Add(actions, 0, 5);
-        _appUpdate.Visible = false; _operator.Visible = false; _cancel.Visible = false;
-        _play.Click += async (_, _) => await Work(PlayOrInstallAsync); nav.Click += (_, _) => _play.Focus();
-        _check.Click += async (_, _) => await Work(CheckOnlineAsync);
-        _repair.Click += async (_, _) => await Work(RepairAsync);
-        _appUpdate.Click += async (_, _) => await Work(UpdateLauncherAsync);
-        _operator.Click += async (_, _) => await Work(PlayOperatorAsync);
-        _cancel.Click += (_, _) => _cancellation?.Cancel();
-        settings.Click += (_, _) => Settings();
-        logs.Click += (_, _) => { Directory.CreateDirectory(Program.DataRoot); Process.Start(new ProcessStartInfo("explorer.exe", Program.DataRoot) { UseShellExecute = true })?.Dispose(); };
-        help.Click += (_, _) => MessageBox.Show("Гравцю: один раз оберіть підготовлену папку GAMMA. Далі натискайте «Грати». Оновлення модів і рушія лаунчер запропонує разом.\n\nНові випуски завантажуються з GitHub Releases. Якщо інтернет недоступний, можна користуватися останнім перевіреним пакетом.\n\nКлюч персонажа, гроші й серверний прогрес лаунчер не змінює. Для адміністратора можна обрати власний локальний admin-game.ps1 у налаштуваннях.", "Zone Coop", MessageBoxButtons.OK, MessageBoxIcon.Information);
-        Shown += async (_, _) => { if (!_preview) await Work(InitializeAsync); };
-        FormClosing += (_, e) => { if (_applying) { e.Cancel = true; _status.Text = "Дочекайтеся завершення встановлення."; } else _cancellation?.Cancel(); };
-    }
-    private static Label TextLabel(string text, float size, Color color) => new() { Text = text, AutoSize = true, Font = new Font("Segoe UI", size), ForeColor = color, BackColor = Color.Transparent, Margin = new Padding(0) };
-    private static Button Button(string text, bool primary = false) => new() { Text = text, Width = 170, Height = 36, FlatStyle = FlatStyle.Flat, BackColor = primary ? Accent : Color.FromArgb(41, 48, 42), ForeColor = primary ? Background : Ink, Font = new Font("Segoe UI", 10, primary ? FontStyle.Bold : FontStyle.Regular), Cursor = Cursors.Hand, Margin = new Padding(0, 0, 10, 8), UseVisualStyleBackColor = false };
-    private static Panel Card(string caption, Label content)
-    {
-        var card = new Panel { Dock = DockStyle.Fill, BackColor = Surface, Margin = new Padding(0, 0, 0, 8) };
-        var title = TextLabel(caption, 8, Muted); title.Location = new Point(18, 11); content.Location = new Point(16, 29); card.Controls.Add(title); card.Controls.Add(content); return card;
+        BuildLayout();
     }
     private async Task Work(Func<Task> action)
     {
@@ -108,6 +69,7 @@ internal sealed class MainForm : Form
             {
                 Program.Log("Automatic update check: " + error.Message);
                 if (_channel is null) throw;
+                _onlineFailed = true; RefreshVersionState();
                 _status.Text = "Онлайн-канал недоступний. Збережений перевірений пакет готовий до гри.";
             }
         }
@@ -119,7 +81,7 @@ internal sealed class MainForm : Form
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Token); timeout.CancelAfter(TimeSpan.FromSeconds(8));
         var channel = await _updates.LoadOnlineAsync(_config.FeedUrl, timeout.Token);
         if (_channel is not null && TrustedUpdates.VersionOf(channel.Data.GameVersion) < TrustedUpdates.VersionOf(_channel.Data.GameVersion)) throw new InvalidDataException("Канал пропонує старішу версію. Наявний пакет збережений.");
-        await PreparePackageAsync(channel); SaveChannel(channel); RefreshDetails(); _status.Text = "Перевірено. Доступний пакет " + channel.Data.GameVersion;
+        await PreparePackageAsync(channel); SaveChannel(channel); _checkedOnline = true; _onlineFailed = false; RefreshDetails(); _status.Text = "Пакет " + channel.Data.GameVersion + " перевірено. Можна грати.";
     }
     private void SaveChannel(VerifiedChannel channel)
     {
@@ -150,7 +112,7 @@ internal sealed class MainForm : Form
         _version.Text = _channel is null ? "Пакет не вибрано" : _channel.Data.GameVersion;
         _profile.Text = _game?.Nick ?? "Профіль ще не вибрано"; _location.Text = _game?.GameDir ?? "Налаштування → Папка гри";
         _server.Text = _channel?.Data.Server ?? "159.224.186.228:27961";
-        _notes.Text = _channel is null ? "Підключіть канал оновлень або використайте повний стартовий ZIP Zone Coop." : string.Join(Environment.NewLine + Environment.NewLine, _channel.Data.Notes.Take(4));
+        _notes.Text = _channel is null ? "Підключіть канал оновлень або використайте повний стартовий ZIP Zone Coop." : string.Join(Environment.NewLine, _channel.Data.Notes.Take(3).Select(note => "• " + note));
         RefreshActions();
     }
     private void RefreshActions()
@@ -158,11 +120,13 @@ internal sealed class MainForm : Form
         bool matches = false;
         try { matches = _game is not null && _manifest is not null && GameFiles.Inspect(_game.GameDir, _manifest).Matches; }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { _status.Text = "Не вдалося прочитати файли гри. Перевірте вибрану папку."; }
+        _gameFilesMatch = matches;
         _play.Text = _game is null ? "Обрати папку гри" : matches ? "Грати  →" : "Встановити / оновити";
         foreach (var button in new[] { _play, _check, _repair, _appUpdate, _operator }) button.Enabled = !_busy;
         _repair.Enabled = !_busy && _game is not null && _manifest is not null;
         _operator.Visible = !string.IsNullOrWhiteSpace(_preferences.OperatorScript);
-        _appUpdate.Visible = _channel?.Data.Launcher?.Version is string version && TrustedUpdates.VersionOf(version) > TrustedUpdates.VersionOf(Program.AppVersion);
+        _appUpdate.Visible = LauncherUpdateAvailable;
+        RefreshVersionState();
     }
     private async Task PlayOrInstallAsync()
     {
@@ -171,7 +135,7 @@ internal sealed class MainForm : Form
         if (TrustedUpdates.VersionOf(_channel.Data.MinimumLauncherVersion) > TrustedUpdates.VersionOf(Program.AppVersion)) throw new InvalidOperationException("Для цього пакета спочатку оновіть сам лаунчер.");
         if (!GameFiles.Inspect(_game.GameDir, _manifest).Matches)
         {
-            _applying = true; _status.Text = "Зберігаємо попередні файли та встановлюємо пакет…";
+            _applying = true; RefreshDownloads(); _status.Text = "Зберігаємо попередні файли та встановлюємо пакет…";
             var message = await PackageInstall.InstallAsync(_packageFolder, _game, _manifest); Program.Log(message); _applying = false; _status.Text = "Пакет встановлено. Можна натиснути «Грати»."; return;
         }
         if (Process.GetProcessesByName("AnomalyCoopDX11AVX").Length > 0) throw new InvalidOperationException("GAMMA вже запущена.");
@@ -187,7 +151,7 @@ internal sealed class MainForm : Form
         await PreparePackageAsync();
         if (GameFiles.Inspect(_game.GameDir, _manifest!).Matches) { _status.Text = "Перевірено: усі файли справні."; return; }
         if (MessageBox.Show("Відновити лише файли пакета Zone Coop? Поточні змінені файли будуть збережені у резервній копії.", "Відновлення файлів", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
-        _applying = true; _status.Text = "Відновлюємо файли…";
+        _applying = true; RefreshDownloads(); _status.Text = "Відновлюємо файли…";
         _status.Text = await Task.Run(() => PackageInstall.Repair(_packageFolder!, _game, _manifest!, Path.Combine(Program.DataRoot, "backups"))); _applying = false;
     }
     private async Task UpdateLauncherAsync()
@@ -195,7 +159,7 @@ internal sealed class MainForm : Form
         var artifact = _channel?.Data.Launcher ?? throw new InvalidOperationException("Нової версії лаунчера немає.");
         _cancel.Visible = true; _status.Text = "Завантажуємо оновлення лаунчера…";
         var source = await _updates.FetchAsync(_channel!, artifact, Path.Combine(Cache, "downloads"), new Progress<int>(value => _progress.Value = value), Token);
-        _cancel.Visible = false; _applying = true; await SelfUpdate.StartAsync(_channel!, source); _applying = false; Close();
+        _cancel.Visible = false; _applying = true; RefreshDownloads(); await SelfUpdate.StartAsync(_channel!, source); _restarting = true; _applying = false; Close();
     }
     private async Task PlayOperatorAsync()
     {
@@ -209,14 +173,18 @@ internal sealed class MainForm : Form
     private void Settings()
     {
         if (_busy && _game is not null) return;
-        using var dialog = new Form { Text = "Налаштування Zone Coop", StartPosition = FormStartPosition.CenterParent, ClientSize = new Size(670, 290), BackColor = Background, ForeColor = Ink, Font = Font, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false };
+        using var dialog = new Form { Text = "Налаштування Zone Coop", Icon = Icon, StartPosition = FormStartPosition.CenterParent, ClientSize = new Size(700, 414), BackColor = Background, ForeColor = Ink, Font = Font, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false };
         var gameLabel = TextLabel("Папка підготовленої GAMMA / RayLink", 11, Ink); gameLabel.Location = new Point(20, 20); dialog.Controls.Add(gameLabel);
         var game = new TextBox { Text = _preferences.GameDir ?? "", Location = new Point(20, 52), Width = 510 }; dialog.Controls.Add(game);
         var browse = Button("Обрати…"); browse.SetBounds(545, 50, 105, 30); dialog.Controls.Add(browse);
         var operatorLabel = TextLabel("Локальний admin-game.ps1 — необов'язково, лише для власника", 10, Muted); operatorLabel.Location = new Point(20, 112); dialog.Controls.Add(operatorLabel);
         var op = new TextBox { Text = _preferences.OperatorScript ?? "", Location = new Point(20, 144), Width = 510 }; dialog.Controls.Add(op);
         var pickOp = Button("Обрати…"); pickOp.SetBounds(545, 142, 105, 30); dialog.Controls.Add(pickOp);
-        var save = Button("Зберегти", true); save.SetBounds(450, 226, 200, 38); dialog.Controls.Add(save);
+        var automatic = new CheckBox { Text = "Автоматично оновлювати лаунчер при запуску", Checked = _preferences.AutoUpdateLauncher, ForeColor = Ink, AutoSize = true, Location = new Point(20, 193) }; dialog.Controls.Add(automatic);
+        var cleanup = Button("Очистити старі оновлення"); cleanup.SetBounds(20, 240, 260, 40); cleanup.Enabled = !_busy; dialog.Controls.Add(cleanup);
+        var cleanupNote = TextLabel("Прибирає старі завантаження та розпаковані пакети.\nПоточний пакет і останній відкат лаунчера залишаються.", 9, Muted); cleanupNote.Location = new Point(20, 292); dialog.Controls.Add(cleanupNote);
+        var save = Button("Зберегти", true); save.SetBounds(480, 356, 200, 38); dialog.Controls.Add(save);
+        cleanup.Click += async (_, _) => { cleanup.Enabled = false; try { var result = await Task.Run(() => UpdateCache.Clean(Program.DataRoot, CachePlan())); cleanupNote.Text = "Звільнено " + Bytes(result.Bytes) + ". Прибрано об'єктів: " + result.Removed + (result.Skipped > 0 ? ". Зайняті або невідомі файли залишено." : "."); } catch (Exception error) { cleanupNote.Text = error.Message; } finally { if (!cleanup.IsDisposed) cleanup.Enabled = true; } };
         browse.Click += (_, _) => { using var picker = new FolderBrowserDialog { Description = "Оберіть готову папку гри з bin, gamedata, fsgame_a.ltx", UseDescriptionForTitle = true }; if (picker.ShowDialog(dialog) == DialogResult.OK) game.Text = picker.SelectedPath; };
         pickOp.Click += (_, _) => { using var picker = new OpenFileDialog { Filter = "Локальний сценарій PowerShell|*.ps1", Title = "Оберіть ваш admin-game.ps1" }; if (picker.ShowDialog(dialog) == DialogResult.OK) op.Text = picker.FileName; };
         save.Click += (_, _) =>
@@ -225,18 +193,12 @@ internal sealed class MainForm : Form
             {
                 var found = GameFiles.ReadProfile(game.Text.Trim());
                 if (!string.IsNullOrWhiteSpace(op.Text) && (!File.Exists(op.Text) || !op.Text.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase))) throw new IOException("Операторський сценарій не знайдено.");
-                _game = found; _preferences.GameDir = found.GameDir; _preferences.OperatorScript = string.IsNullOrWhiteSpace(op.Text) ? null : Path.GetFullPath(op.Text); SavePreferences(); dialog.DialogResult = DialogResult.OK;
+                _game = found; _preferences.GameDir = found.GameDir; _preferences.AutoUpdateLauncher = automatic.Checked; _preferences.OperatorScript = string.IsNullOrWhiteSpace(op.Text) ? null : Path.GetFullPath(op.Text); SavePreferences(); dialog.DialogResult = DialogResult.OK;
             }
             catch (Exception error) { MessageBox.Show(error.Message, "Zone Coop"); }
         };
         dialog.ShowDialog(this); RefreshDetails();
     }
     private void SavePreferences() { if (!_preview) Json.Save(_preferencesPath, _preferences); }
-    public void PreparePreview()
-    {
-        _version.Text = "0.5.10"; _profile.Text = "Ваш наявний персонаж"; _location.Text = @"D:\Games\GAMMA\game";
-        _notes.Text = "Окремий прогрес і камери для кожної фракції.\n\nКарти аномалій, завдання укриття та оновлений рушій.\n\nОновлення перевіряються перед встановленням.";
-        _status.Text = "Усі файли перевірено. Можна грати."; _play.Text = "Грати  →"; _progress.Value = 100; _operator.Visible = false;
-    }
-    protected override void Dispose(bool disposing) { if (disposing) { _http.Dispose(); _cancellation?.Dispose(); } base.Dispose(disposing); }
+    protected override void Dispose(bool disposing) { if (disposing) { _http.Dispose(); _cancellation?.Dispose(); _startup?.Dispose(); } base.Dispose(disposing); }
 }
