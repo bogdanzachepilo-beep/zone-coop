@@ -20,6 +20,13 @@ internal static class Program
         {
             if (args.Length == 2 && args[0] == "--apply-launcher-update") { SelfUpdate.Apply(args[1]); return; }
             if (args.Length == 1 && args[0] == "--create-shortcut") { DesktopShortcut.Create(); return; }
+            if (args.Length == 2 && args[0] == "--verify-offline")
+            {
+                Directory.CreateDirectory(args[1]); var network = new OfflineProbeHttp(); using var form = new MainForm(true, new HttpClient(network));
+                form.PreparePreview("splash"); form.ShowInTaskbar = false; form.StartPosition = FormStartPosition.Manual; form.Location = new Point(-30000, -30000); form.Opacity = 0;
+                form.Shown += async (_, _) => { try { await form.VerifyOfflineStartupAsync(args[1], network); } catch (Exception error) { File.WriteAllText(Path.Combine(args[1], "error.txt"), error.ToString()); Environment.ExitCode = 1; } finally { form.Close(); } };
+                Application.Run(form); return;
+            }
             if (args.Length == 2 && args[0] is "--verify-ui" or "--verify-window")
             {
                 Directory.CreateDirectory(args[1]); using var form = new MainForm(true); form.PreparePreview(args[0] == "--verify-ui" ? "splash" : "home");

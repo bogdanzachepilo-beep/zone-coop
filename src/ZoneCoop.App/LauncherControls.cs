@@ -108,7 +108,7 @@ internal sealed class StartupOverlay : Control
         TextRenderer.DrawText(g, Message, body, new Rectangle((int)(cx - 330 * dpi), (int)(cy + 63 * dpi), (int)(660 * dpi), (int)(50 * dpi)), Color.FromArgb(187, 202, 184), TextFormatFlags.HorizontalCenter | TextFormatFlags.WordBreak);
         float width = 260 * dpi, x = cx - width / 2, y = cy + 126 * dpi; using var track = new SolidBrush(Color.FromArgb(65, 82, 66)); using var scan = new SolidBrush(Color.FromArgb(220, 185, 116)); g.FillRectangle(track, x, y, width, 3 * dpi);
         float phase = (float)(_elapsed.Elapsed.TotalSeconds % 1.8 / 1.8); g.FillRectangle(scan, x + (width - 52 * dpi) * phase, y, 52 * dpi, 3 * dpi);
-        TextRenderer.DrawText(g, "Лаунчер " + Program.AppVersion + "  ·  G.A.M.M.A. / RayLink", detail, new Rectangle(0, Height - (int)(54 * dpi), Width, (int)(30 * dpi)), Color.FromArgb(148, 164, 146), TextFormatFlags.HorizontalCenter);
+        TextRenderer.DrawText(g, "Лаунчер " + Program.AppVersion + "  ·  G.A.M.M.A. / Zone Coop", detail, new Rectangle(0, Height - (int)(54 * dpi), Width, (int)(30 * dpi)), Color.FromArgb(148, 164, 146), TextFormatFlags.HorizontalCenter);
         if (_workspace is not null) { using var attr = new ImageAttributes(); var matrix = new ColorMatrix { Matrix33 = _reveal }; attr.SetColorMatrix(matrix); g.DrawImage(_workspace, ClientRectangle, 0, 0, _workspace.Width, _workspace.Height, GraphicsUnit.Pixel, attr); }
     }
     public async Task RevealAsync(Bitmap workspace)

@@ -63,7 +63,7 @@ internal sealed partial class MainForm
         shortcut.Click += (_, _) => { try { var path = DesktopShortcut.Create(); _status.Text = "Ярлик Zone Coop створено на робочому столі."; } catch (Exception error) { MessageBox.Show(error.Message, "Zone Coop"); } };
         help.Click += (_, _) => MessageBox.Show("Один раз оберіть свою готову GAMMA у налаштуваннях.\n\n«Завантаження» показує стан модів і лаунчера. Оновлення лаунчера перевіряється при запуску й встановлюється автоматично. Моди та рушій встановлюються разом після натискання кнопки оновлення.\n\nСтарі завантаження можна видалити в налаштуваннях. Поточний пакет і резервна копія останнього оновлення залишаться.\n\nДля власника сервера є необов'язковий локальний admin-game.ps1 у налаштуваннях.", "Як оновлювати Zone Coop", MessageBoxButtons.OK, MessageBoxIcon.Information);
         _startup = new StartupOverlay { Visible = !_preview }; workspace.Controls.Add(_startup); _startup.BringToFront(); _status.TextChanged += (_, _) => { _startup.Message = _status.Text; _downloadStatus.Text = _status.Text; }; _progress.ValueChanged += (_, _) => _downloadProgress.Value = _progress.Value;
-        Shown += async (_, _) => { if (_preview) return; StartServerMonitor(); await Work(async () => { try { await InitializeAsync(); if (LauncherUpdateAvailable && _preferences.AutoUpdateLauncher) await UpdateLauncherAsync(); } finally { if (!_restarting) await ShowWorkspaceAsync(); } }); };
+        Shown += async (_, _) => { if (_preview) return; StartServerMonitor(); await Work(async () => { try { await InitializeAsync(); } finally { if (!_restarting) await ShowWorkspaceAsync(); } }); if (!IsDisposed) _ = CheckInBackgroundAsync(); };
         FormClosing += (_, e) => { if (_applying) { e.Cancel = true; _status.Text = "Дочекайтеся завершення встановлення."; } else _cancellation?.Cancel(); };
     }
     private static TableLayoutPanel Grid(int columns = 1) { var grid = new SurfaceGrid { Dock = DockStyle.Fill, ColumnCount = columns, Margin = Padding.Empty, Padding = Padding.Empty }; if (columns == 1) grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); return grid; }
@@ -79,13 +79,13 @@ internal sealed partial class MainForm
     private void RefreshVersionState()
     {
         if (_launcherState is null) return;
-        _launcherState.Text = LauncherUpdateAvailable ? "Доступна нова версія лаунчера — " + _channel?.Data.Launcher?.Version : _checkedOnline ? "Ви використовуєте актуальну версію лаунчера " + Program.AppVersion : _onlineFailed ? "Перевірка недоступна · локальна версія " + Program.AppVersion : "Локальна версія лаунчера " + Program.AppVersion + " · очікуємо перевірку";
+        _launcherState.Text = LauncherUpdateAvailable ? "Доступна нова версія лаунчера — " + AvailableChannel?.Data.Launcher?.Version : _checkedOnline ? "Ви використовуєте актуальну версію лаунчера " + Program.AppVersion : _onlineFailed ? "Перевірка недоступна · локальна версія " + Program.AppVersion : "Локальна версія лаунчера " + Program.AppVersion + " · очікуємо перевірку";
         RefreshDownloads();
     }
     private void ShowDownloads(bool show) { _home.Visible = !show; _downloads.Visible = show; if (show) _downloads.BringToFront(); _homeNav.Selected = !show; _downloadsNav.Selected = show; _homeNav.Invalidate(); _downloadsNav.Invalidate(); RefreshDownloads(); }
     protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); if (OperatingSystem.IsWindowsVersionAtLeast(10)) { int dark = 1; _ = DwmSetWindowAttribute(Handle, 20, ref dark, sizeof(int)); } }
     [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
-    private bool LauncherUpdateAvailable => _channel?.Data.Launcher?.Version is string version && TrustedUpdates.VersionOf(version) > TrustedUpdates.VersionOf(Program.AppVersion);
+    private bool LauncherUpdateAvailable => AvailableChannel?.Data.Launcher?.Version is string version && TrustedUpdates.VersionOf(version) > TrustedUpdates.VersionOf(Program.AppVersion);
     public void PreparePreview(string mode = "home")
     {
         _shell.Visible = true; _version.Text = "0.5.10"; _profile.Text = "TeoDor"; _location.Text = @"D:\Stalkonlik\GAMMA\game"; _checkedOnline = true;

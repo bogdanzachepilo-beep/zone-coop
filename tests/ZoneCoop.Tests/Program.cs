@@ -80,6 +80,7 @@ static class Program
         CacheTests.Run(Test, Folder);
         ProfileTests.Run(Test, Folder);
         await ServerTests.Run(TestAsync);
+        await NetworkTests.Run(Test, TestAsync, Folder);
         Console.WriteLine($"ZONE COOP TESTS: {_pass} passed, {_fail} failed. Scratch: {Scratch}");
         return _fail == 0 ? 0 : 1;
     }

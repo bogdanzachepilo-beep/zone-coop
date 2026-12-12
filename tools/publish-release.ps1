@@ -48,6 +48,9 @@ $gameArtifact=[ordered]@{url=$base+'zone-coop-pack.zip';sha256=(Get-FileHash -Li
 $launcherArtifact=[ordered]@{url=$base+'ZoneCoop.exe';sha256=(Get-FileHash -LiteralPath $exe).Hash.ToLowerInvariant();bytes=(Get-Item -LiteralPath $exe).Length;version=$launcherVersion}
 $online=[ordered]@{schema=1;product='zone-coop';gameVersion=$version;minimumLauncherVersion='0.1.0';server=$Server;notes=$notes;package=$gameArtifact;launcher=$launcherArtifact}
 $offline=[ordered]@{schema=1;product='zone-coop';gameVersion=$version;minimumLauncherVersion='0.1.0';server=$Server;notes=$notes;package=[ordered]@{url='zone-coop-pack.zip';sha256=$gameArtifact.sha256;bytes=$gameArtifact.bytes}}
+$compactStarter=Join-Path $releaseDir 'offline\Zone-Coop'
+[IO.Directory]::CreateDirectory((Join-Path $compactStarter 'bundled'))|Out-Null
+$compact=[ordered]@{schema=1;product='zone-coop';gameVersion=$version;minimumLauncherVersion='0.2.1';server=$Server;notes=$notes;package=$offline.package}
 if($InstallationZip){
     $bootstrap=(Resolve-Path -LiteralPath $InstallationZip).Path
     Copy-Item -LiteralPath $bootstrap -Destination (Join-Path $releaseDir 'zone-coop-installation.zip') -Force
@@ -60,7 +63,7 @@ if($InstallationZip){
 $rsa=[Security.Cryptography.RSA]::Create()
 try{
     $rsa.ImportFromPem([IO.File]::ReadAllText([IO.Path]::GetFullPath($KeyFile)))
-    foreach($item in @(@{folder=$releaseDir;body=$online},@{folder=(Join-Path $starter 'bundled');body=$offline})){
+    foreach($item in @(@{folder=$releaseDir;body=$online},@{folder=(Join-Path $starter 'bundled');body=$offline},@{folder=(Join-Path $compactStarter 'bundled');body=$compact})){
         $bytes=[Text.UTF8Encoding]::new($false).GetBytes(($item.body|ConvertTo-Json -Depth 6))
         [IO.File]::WriteAllBytes((Join-Path $item.folder 'channel.json'),$bytes)
         $signature=$rsa.SignData($bytes,[Security.Cryptography.HashAlgorithmName]::SHA256,[Security.Cryptography.RSASignaturePadding]::Pkcs1)
@@ -79,7 +82,8 @@ ZONE COOP — лаунчер $launcherVersion, пакет $version
    або створіть свій профіль Zone Coop. Новий профіль — новий персонаж.
 3. Натисніть «Встановити / оновити», якщо пакет відрізняється, а потім «Грати».
    GAMMA та MO2 під час встановлення мають бути закриті.
-4. Лаунчер перевіряє GitHub і оновлює себе при запуску. У вкладці
+4. Головне вікно відкривається з локальним пакетом, без очікування GitHub.
+   Перевірка оновлень і завантаження нового лаунчера працюють у фоні. У вкладці
    «Завантаження» можна перевірити стан і вручну оновити пакет гри.
 5. «Грати» вмикається, коли сервер відповідає. Перевірка кожні 15 секунд.
 6. Кнопка «Створити ярлик» створює ярлик на робочому столі.
@@ -94,10 +98,24 @@ ZONE COOP — лаунчер $launcherVersion, пакет $version
 Повне встановлення: «Завантаження» → «Встановити GAMMA».
 Оберіть порожню папку з достатнім вільним місцем. Інший лаунчер
 для встановлення та гри не потрібний.
+
+Якщо GitHub недоступний: отримайте цей ZIP напряму та розпакуйте всю папку.
+Наступний підписаний ZIP можна відкрити через «Завантаження» →
+«Відкрити пакет з диска». Для гри потрібне з'єднання з сервером.
 "@
 [IO.File]::WriteAllText((Join-Path $starter 'START-HERE-UA.txt'),$readme,[Text.UTF8Encoding]::new($false))
 $zip=Join-Path $releaseDir ('Zone-Coop-Launcher-'+$launcherVersion+'-pack-'+$version+'.zip')
 Compress-Archive -LiteralPath $starter -DestinationPath $zip -Force
+Copy-Item -LiteralPath $exe -Destination (Join-Path $compactStarter 'ZoneCoop.exe') -Force
+Copy-Item -LiteralPath $archive -Destination (Join-Path $compactStarter 'bundled\zone-coop-pack.zip') -Force
+foreach($name in @('launcher-config.json','THIRD-PARTY-NOTICES.txt','START-HERE-UA.txt')){Copy-Item -LiteralPath (Join-Path $starter $name) -Destination $compactStarter -Force}
+Copy-Item -LiteralPath (Join-Path $starter 'notices') -Destination $compactStarter -Recurse -Force
+[IO.File]::WriteAllText((Join-Path $compactStarter 'OFFLINE-UA.txt'),"Для вже готової GAMMA. Цей ZIP містить лаунчер і онлайн-пакет, але не повну гру та не інсталятор GAMMA. Розпакуйте всю папку й оберіть готову гру в налаштуваннях. GitHub для запуску та встановлення нашого пакета не потрібен.",[Text.UTF8Encoding]::new($false))
+Compress-Archive -LiteralPath $compactStarter -DestinationPath (Join-Path $releaseDir ('Zone-Coop-Offline-'+$launcherVersion+'-pack-'+$version+'.zip')) -Force
+# Stable asset names keep the README download links valid across releases.
+Copy-Item -LiteralPath $zip -Destination (Join-Path $releaseDir 'Zone-Coop-Launcher.zip') -Force
+Copy-Item -LiteralPath (Join-Path $releaseDir ('Zone-Coop-Offline-'+$launcherVersion+'-pack-'+$version+'.zip')) -Destination (Join-Path $releaseDir 'Zone-Coop-Offline.zip') -Force
+& (Join-Path $PSScriptRoot 'build-setup.ps1') -StarterZip (Join-Path $releaseDir 'Zone-Coop-Offline.zip') -OutputExe (Join-Path $releaseDir 'ZoneCoopSetup.exe')
 $projectRoot=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $sourcePaths=@('.gitignore','global.json','README.md','channel-public.pem','THIRD-PARTY-NOTICES.txt')
 foreach($directory in @('src','tools','tests','notices','installer')){

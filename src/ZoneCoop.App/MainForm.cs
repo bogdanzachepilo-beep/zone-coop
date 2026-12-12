@@ -18,16 +18,21 @@ internal sealed partial class MainForm : Form
     private readonly bool _preview;
     private readonly string _preferencesPath = Path.Combine(Program.DataRoot, "settings.json");
     private VerifiedChannel? _channel;
+    private VerifiedChannel? _availableChannel;
+    private VerifiedChannel? AvailableChannel => _availableChannel ?? _channel;
+    private bool PackageUpdateAvailable => _availableChannel is not null && (_channel is null || !_availableChannel.Data.Package.Sha256.Equals(_channel.Data.Package.Sha256, StringComparison.OrdinalIgnoreCase));
+    private readonly CancellationTokenSource _lifetime = new();
+    private int _channelRevision;
     private PackManifest? _manifest;
     private string? _packageFolder;
     private GameProfile? _game;
     private CancellationTokenSource? _cancellation;
     private bool _busy, _applying, _checkedOnline, _restarting, _onlineFailed, _gameFilesMatch;
 
-    public MainForm(bool preview)
+    public MainForm(bool preview, HttpClient? http = null)
     {
         _preview = preview;
-        _http = new HttpClient { Timeout = TimeSpan.FromMinutes(12) }; _http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("ZoneCoop", Program.AppVersion));
+        _http = http ?? new HttpClient { Timeout = Timeout.InfiniteTimeSpan }; _http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("ZoneCoop", Program.AppVersion));
         _updates = new TrustedUpdates(Program.PublicKey(), _http);
         var config = Path.Combine(AppContext.BaseDirectory, "launcher-config.json");
         _config = File.Exists(config) ? Json.Read<LauncherConfig>(File.ReadAllText(config)) : new LauncherConfig();
@@ -41,66 +46,61 @@ internal sealed partial class MainForm : Form
         try { RefreshActions(); await action(); }
         catch (OperationCanceledException) { _status.Text = "Завантаження скасовано. Файли гри збережені."; }
         catch (Exception error) { Program.Log(error.ToString()); _status.Text = error.Message.Split('\n')[0]; MessageBox.Show(error.Message, "Zone Coop", MessageBoxButtons.OK, MessageBoxIcon.Information); }
-        finally { _busy = false; _applying = false; _cancel.Visible = false; _cancellation.Dispose(); _cancellation = null; RefreshActions(); }
+        finally { _busy = false; _applying = false; _cancellation.Dispose(); _cancellation = null; if (!IsDisposed) { _cancel.Visible = false; RefreshActions(); } }
     }
-    private string Cache => Path.Combine(Program.DataRoot, "cache");
+    private string? _cacheOverride;
+    private string Cache => _cacheOverride ?? Path.Combine(Program.DataRoot, "cache");
     private CancellationToken Token => _cancellation?.Token ?? CancellationToken.None;
-    private async Task InitializeAsync()
+    private async Task InitializeAsync(string? bundleOverride = null)
     {
-        if (string.IsNullOrWhiteSpace(_preferences.GameDir)) _preferences.GameDir = GameFiles.FindRememberedGame();
+        if (!_preview && string.IsNullOrWhiteSpace(_preferences.GameDir)) _preferences.GameDir = GameFiles.FindRememberedGame();
         if (!string.IsNullOrWhiteSpace(_preferences.GameDir)) { try { _game = ResolveProfile(_preferences.GameDir); } catch (Exception error) { Program.Log(error.Message); } }
-        var bundle = Path.Combine(AppContext.BaseDirectory, "bundled");
-        if (Directory.Exists(bundle)) _channel = _updates.LoadLocal(bundle);
+        var candidates = new List<VerifiedChannel>();
+        var bundle = bundleOverride ?? Path.Combine(AppContext.BaseDirectory, "bundled");
+        if (Directory.Exists(bundle)) { try { candidates.Add(_updates.LoadLocal(bundle)); } catch (Exception error) { Program.Log("Bundled channel: " + error.Message); } }
         if (_preferences.CachedChannelFolder is string cached && Directory.Exists(cached))
         {
-            try
-            {
-                var saved = LoadSaved(cached);
-                if (_channel is null || TrustedUpdates.VersionOf(saved.Data.GameVersion) >= TrustedUpdates.VersionOf(_channel.Data.GameVersion)) _channel = saved;
-            }
+            try { candidates.Add(LocalChannels.Load(_updates, cached)); }
             catch (Exception error) { Program.Log(error.Message); }
         }
-        if (_channel is not null) await PreparePackageAsync();
-        RefreshDetails(); _status.Text = _game is null ? _preferences.GameDir is null ? "Оберіть папку готової гри в налаштуваннях." : "Створіть або оберіть профіль у вкладці «Профілі»." : "Готово. Перевірте оновлення або натисніть «Грати».";
-        if (!string.IsNullOrWhiteSpace(_config.FeedUrl))
+        _availableChannel = LocalChannels.StartupOrder(candidates).FirstOrDefault();
+        // Startup must never depend on GitHub. Metadata without a downloaded
+        // archive cannot displace a usable bundled release, including a tie.
+        foreach (var candidate in LocalChannels.StartupOrder(candidates))
         {
-            try { await CheckOnlineAsync(); }
-            catch (Exception error) when (error is HttpRequestException or OperationCanceledException or IOException or System.Security.Cryptography.CryptographicException)
-            {
-                Program.Log("Automatic update check: " + error.Message);
-                if (_channel is null) throw;
-                _onlineFailed = true; RefreshVersionState();
-                _status.Text = "Онлайн-канал недоступний. Збережений перевірений пакет готовий до гри.";
-            }
+            try { await PreparePackageAsync(candidate, localOnly: true); break; }
+            catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException) { Program.Log("Local package: " + error.Message); }
         }
+        RefreshDetails(); _status.Text = _game is null ? _preferences.GameDir is null ? "Оберіть папку готової гри в налаштуваннях." : "Створіть або оберіть профіль у вкладці «Профілі»." : "Готово. Перевірте оновлення або натисніть «Грати».";
+        if (_channel is null) _status.Text = "Немає завантаженого пакета. Відкрийте стартовий ZIP з диска у вкладці «Завантаження».";
     }
     private async Task CheckOnlineAsync()
     {
         if (string.IsNullOrWhiteSpace(_config.FeedUrl)) throw new InvalidOperationException("Онлайн-канал ще не налаштований. Вбудований пакет доступний для гри.");
         _status.Text = "Перевіряємо новий випуск Zone Coop…";
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Token); timeout.CancelAfter(TimeSpan.FromSeconds(8));
-        var channel = await _updates.LoadOnlineAsync(_config.FeedUrl, timeout.Token);
+        await CheckChannelAsync(Token);
+        _status.Text = PackageUpdateAvailable ? "Доступний пакет " + AvailableChannel!.Data.GameVersion + ". Завантажте його у вкладці «Завантаження»." : "Перевірено. Збережений пакет готовий до гри.";
+    }
+    private async Task CheckChannelAsync(CancellationToken token)
+    {
+        var revision = _channelRevision;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token); timeout.CancelAfter(TimeSpan.FromSeconds(8));
+        var channel = await _updates.LoadOnlineAsync(_config.FeedUrl ?? throw new InvalidOperationException("Канал оновлень не налаштований."), timeout.Token);
+        if (IsDisposed || _lifetime.IsCancellationRequested || revision != _channelRevision) return;
         if (_channel is not null && TrustedUpdates.VersionOf(channel.Data.GameVersion) < TrustedUpdates.VersionOf(_channel.Data.GameVersion)) throw new InvalidDataException("Канал пропонує старішу версію. Наявний пакет збережений.");
-        await PreparePackageAsync(channel); SaveChannel(channel); _checkedOnline = true; _onlineFailed = false; RefreshDetails(); _status.Text = "Пакет " + channel.Data.GameVersion + " перевірено. Можна грати.";
+        _availableChannel = channel; SaveChannel(channel); _checkedOnline = true; _onlineFailed = false; RefreshDetails();
     }
     private void SaveChannel(VerifiedChannel channel)
     {
-        var folder = Path.Combine(Cache, "channels", channel.Data.Package.Sha256.ToLowerInvariant()); Directory.CreateDirectory(folder);
-        File.WriteAllBytes(Path.Combine(folder, "channel.json"), channel.Payload); File.WriteAllText(Path.Combine(folder, "channel.sig"), channel.Signature);
-        Json.Save(Path.Combine(folder, "origin.json"), new Dictionary<string, string?> { ["url"] = channel.Origin?.ToString() });
-        _preferences.CachedChannelFolder = folder; SavePreferences();
+        _preferences.CachedChannelFolder = LocalChannels.Save(channel, Path.Combine(Cache, "channels")); SavePreferences();
     }
-    private VerifiedChannel LoadSaved(string folder)
-    {
-        var origin = Json.Read<Dictionary<string, string?>>(File.ReadAllText(Path.Combine(folder, "origin.json")));
-        return _updates.Verify(File.ReadAllBytes(Path.Combine(folder, "channel.json")), File.ReadAllText(Path.Combine(folder, "channel.sig")), origin.TryGetValue("url", out var url) && url is not null ? TrustedUpdates.Https(url) : null);
-    }
-    private async Task PreparePackageAsync(VerifiedChannel? candidate = null)
+    private async Task PreparePackageAsync(VerifiedChannel? candidate = null, bool localOnly = false)
     {
         candidate ??= _channel;
         if (candidate is null) throw new InvalidOperationException("Немає опису пакета. Перевірте оновлення.");
         _status.Text = "Перевіряємо пакет " + candidate.Data.GameVersion + "…"; _cancel.Visible = true;
-        var path = await _updates.FetchAsync(candidate, candidate.Data.Package, Path.Combine(Cache, "downloads"), new Progress<int>(value => _progress.Value = value), Token);
+        var progress = new Progress<int>(value => { if (!IsDisposed) _progress.Value = value; });
+        var path = await Task.Run(() => _updates.FetchAsync(candidate, candidate.Data.Package, Path.Combine(Cache, "downloads"), progress, Token, localOnly), Token);
         var folder = await Task.Run(() => TrustedUpdates.Extract(path, Path.Combine(Cache, "packages")), Token);
         var manifest = await Task.Run(() => TrustedUpdates.InspectPackage(folder, candidate.Data.GameVersion), Token);
         // Commit the selected release only after every download/file check. A
@@ -122,7 +122,7 @@ internal sealed partial class MainForm : Form
         try { matches = _game is not null && _manifest is not null && GameFiles.Inspect(_game.GameDir, _manifest).Matches; }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException) { _status.Text = "Не вдалося прочитати файли гри. Перевірте вибрану папку."; }
         _gameFilesMatch = matches;
-        _play.Text = _game is null ? _preferences.GameDir is null ? _channel?.Data.Installation is not null ? "Встановити GAMMA" : "Обрати папку гри" : "Обрати профіль" : matches ? "Грати  →" : "Встановити / оновити";
+        _play.Text = _game is null ? _preferences.GameDir is null ? AvailableChannel?.Data.Installation is not null ? "Встановити GAMMA" : "Обрати папку гри" : "Обрати профіль" : PackageUpdateAvailable ? "Завантажити оновлення" : matches ? "Грати  →" : "Встановити / оновити";
         foreach (var button in new[] { _play, _check, _repair, _appUpdate, _operator }) button.Enabled = !_busy;
         _repair.Enabled = !_busy && _game is not null && _manifest is not null;
         _operator.Visible = !string.IsNullOrWhiteSpace(_preferences.OperatorScript);
@@ -132,7 +132,8 @@ internal sealed partial class MainForm : Form
     }
     private async Task PlayOrInstallAsync()
     {
-        if (_game is null) { if (_preferences.GameDir is null && _channel?.Data.Installation is not null) await InstallGammaAsync(); else Profiles(); return; }
+        if (_game is null) { if (_preferences.GameDir is null && AvailableChannel?.Data.Installation is not null) await InstallGammaAsync(); else Profiles(); return; }
+        if (PackageUpdateAvailable) await PreparePackageAsync(AvailableChannel);
         if (_channel is null || _manifest is null || _packageFolder is null) throw new InvalidOperationException("Спочатку перевірте оновлення.");
         if (TrustedUpdates.VersionOf(_channel.Data.MinimumLauncherVersion) > TrustedUpdates.VersionOf(Program.AppVersion)) throw new InvalidOperationException("Для цього пакета спочатку оновіть сам лаунчер.");
         if (!GameFiles.Inspect(_game.GameDir, _manifest).Matches)
@@ -159,10 +160,15 @@ internal sealed partial class MainForm : Form
     }
     private async Task UpdateLauncherAsync()
     {
-        var artifact = _channel?.Data.Launcher ?? throw new InvalidOperationException("Нової версії лаунчера немає.");
+        var channel = AvailableChannel ?? throw new InvalidOperationException("Нової версії лаунчера немає.");
+        var artifact = channel.Data.Launcher ?? throw new InvalidOperationException("Нової версії лаунчера немає.");
         _cancel.Visible = true; _status.Text = "Завантажуємо оновлення лаунчера…";
-        var source = await _updates.FetchAsync(_channel!, artifact, Path.Combine(Cache, "downloads"), new Progress<int>(value => _progress.Value = value), Token);
-        _cancel.Visible = false; _applying = true; RefreshDownloads(); await SelfUpdate.StartAsync(_channel!, source); _restarting = true; _applying = false; Close();
+        var source = await _updates.FetchAsync(channel, artifact, Path.Combine(Cache, "downloads"), new Progress<int>(value => _progress.Value = value), Token);
+        await ApplyLauncherAsync(channel, source);
+    }
+    private async Task ApplyLauncherAsync(VerifiedChannel channel, string source)
+    {
+        _cancel.Visible = false; _applying = true; RefreshDownloads(); await SelfUpdate.StartAsync(channel, source); _restarting = true; _applying = false; Close();
     }
     private async Task PlayOperatorAsync()
     {
@@ -205,5 +211,5 @@ internal sealed partial class MainForm : Form
         dialog.ShowDialog(this); RefreshDetails();
     }
     private void SavePreferences() { if (!_preview) Json.Save(_preferencesPath, _preferences); }
-    protected override void Dispose(bool disposing) { if (disposing) { _serverLifetime.Cancel(); _serverTimer.Dispose(); _http.Dispose(); _cancellation?.Dispose(); _startup?.Dispose(); } base.Dispose(disposing); }
+    protected override void Dispose(bool disposing) { if (disposing) { _lifetime.Cancel(); _serverLifetime.Cancel(); _serverTimer.Dispose(); _http.Dispose(); _startup?.Dispose(); } base.Dispose(disposing); }
 }

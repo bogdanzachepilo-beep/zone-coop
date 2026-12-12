@@ -5,8 +5,9 @@ using System.Text.RegularExpressions;
 
 namespace ZoneCoop;
 
-public sealed class TrustedUpdates(string publicKeyPem, HttpClient http)
+public sealed class TrustedUpdates(string publicKeyPem, HttpClient http, TimeSpan? networkIdleTimeout = null)
 {
+    private TimeSpan NetworkIdleTimeout => networkIdleTimeout ?? TimeSpan.FromSeconds(20);
     public const long MaxArtifactBytes = 512L * 1024 * 1024;
     public static Version VersionOf(string text) => Version.TryParse(text, out var value) && value.Build >= 0 && value.Revision < 0
         ? value : throw new InvalidDataException("Некоректний номер версії.");
@@ -53,16 +54,28 @@ public sealed class TrustedUpdates(string publicKeyPem, HttpClient http)
     }
     private async Task<byte[]> SmallAsync(Uri url, int max, CancellationToken token)
     {
-        using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token); response.EnsureSuccessStatusCode();
+        using var response = await GetAsync(url, token); response.EnsureSuccessStatusCode();
         if (response.Content.Headers.ContentLength > max) throw new InvalidDataException("Опис оновлення завеликий.");
         await using var stream = await response.Content.ReadAsStreamAsync(token);
         using var output = new MemoryStream(); var buffer = new byte[4096];
-        int read; while ((read = await stream.ReadAsync(buffer, token)) > 0) { if (output.Length + read > max) throw new InvalidDataException("Опис оновлення завеликий."); output.Write(buffer, 0, read); }
+        int read; while ((read = await ReadNetworkAsync(stream, buffer, token)) > 0) { if (output.Length + read > max) throw new InvalidDataException("Опис оновлення завеликий."); output.Write(buffer, 0, read); }
         return output.ToArray();
     }
-    public async Task<string> FetchAsync(VerifiedChannel channel, Artifact artifact, string cache, IProgress<int>? progress, CancellationToken token)
+    private async Task<HttpResponseMessage> GetAsync(Uri uri, CancellationToken token)
     {
-        CheckArtifact(artifact); Directory.CreateDirectory(cache);
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token); deadline.CancelAfter(NetworkIdleTimeout);
+        try { return await http.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, deadline.Token); }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested) { throw new TimeoutException("Сервер оновлень не відповідає. Можна повторити пізніше або відкрити пакет з диска."); }
+    }
+    private async Task<int> ReadNetworkAsync(Stream stream, Memory<byte> buffer, CancellationToken token)
+    {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token); deadline.CancelAfter(NetworkIdleTimeout);
+        try { return await stream.ReadAsync(buffer, deadline.Token); }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested) { throw new TimeoutException("Завантаження призупинилося: немає даних від сервера. Попередні файли збережені."); }
+    }
+    public async Task<string> FetchAsync(VerifiedChannel channel, Artifact artifact, string cache, IProgress<int>? progress, CancellationToken token, bool localOnly = false)
+    {
+        token.ThrowIfCancellationRequested(); CheckArtifact(artifact); Directory.CreateDirectory(cache);
         var final = Path.Combine(cache, artifact.Sha256.ToLowerInvariant() + ".download");
         if (File.Exists(final) && Matches(final, artifact)) { progress?.Report(100); return final; }
         var temp = final + "." + Guid.NewGuid().ToString("N") + ".tmp";
@@ -75,14 +88,15 @@ public sealed class TrustedUpdates(string publicKeyPem, HttpClient http)
             }
             else
             {
+                if (localOnly) throw new FileNotFoundException("Пакет ще не завантажений. Відкрийте стартовий ZIP з диска або завантажте його у вкладці «Завантаження».");
                 var uri = Uri.TryCreate(artifact.Url, UriKind.Absolute, out var absolute) ? Https(absolute.ToString()) : Https(new Uri(channel.Origin!, artifact.Url).ToString());
-                using var response = await http.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, token); response.EnsureSuccessStatusCode();
+                using var response = await GetAsync(uri, token); response.EnsureSuccessStatusCode();
                 if (response.Content.Headers.ContentLength is long length && length != artifact.Bytes) throw new InvalidDataException("Розмір оновлення не збігається з підписаним описом.");
                 await using var source = await response.Content.ReadAsStreamAsync(token);
                 await using (var target = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, true))
                 {
                     var buffer = new byte[65536]; long total = 0; int read;
-                    while ((read = await source.ReadAsync(buffer, token)) > 0)
+                    while ((read = await ReadNetworkAsync(source, buffer, token)) > 0)
                     {
                         total += read; if (total > artifact.Bytes) throw new InvalidDataException("Завантаження перевищило очікуваний розмір.");
                         await target.WriteAsync(buffer.AsMemory(0, read), token); progress?.Report((int)(total * 100 / artifact.Bytes));

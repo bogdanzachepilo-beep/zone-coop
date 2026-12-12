@@ -49,7 +49,7 @@ public sealed class PackManifest
 public sealed class LauncherConfig
 {
     public string ProductName { get; set; } = "Zone Coop";
-    public string? FeedUrl { get; set; }
+    public string? FeedUrl { get; set; } = "https://github.com/bogdanzachepilo-beep/zone-coop/releases/latest/download/channel.json";
     public string Repository { get; set; } = "bogdanzachepilo-beep/zone-coop";
 }
 public sealed class Preferences

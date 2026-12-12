@@ -39,7 +39,7 @@ internal sealed partial class MainForm
     private void RefreshServerActions()
     {
         bool ready = _serverReady && _serverEndpoint == _channel?.Data.Server;
-        bool launch = _game is not null && _gameFilesMatch;
+        bool launch = _game is not null && _gameFilesMatch && !PackageUpdateAvailable;
         _play.Enabled = !_busy && (!launch || ready);
         if (launch) _play.Text = ready ? "Грати  →" : "Очікуємо сервер";
         _operator.Enabled = !_busy && ready;
