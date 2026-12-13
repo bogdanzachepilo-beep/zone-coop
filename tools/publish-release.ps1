@@ -8,7 +8,8 @@ param(
     [string]$Repository='bogdanzachepilo-beep/zone-coop',
     [string]$KeyFile=(Join-Path $PSScriptRoot '..\..\zone-coop-signing\channel-private.pem'),
     [string]$OutputDir=(Join-Path $PSScriptRoot '..\..\..\outputs\Zone-Coop-Release'),
-    [string]$Server='159.224.186.228:27961'
+    [string]$Server='159.224.186.228:27961',
+    [string[]]$ReleaseNotes
 )
 $ErrorActionPreference='Stop'
 if($Repository -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'){throw 'Use GitHub owner/repository'}
@@ -17,7 +18,8 @@ $exe=(Resolve-Path -LiteralPath $LauncherExe).Path
 $manifest=Get-Content -LiteralPath (Join-Path $pack 'manifest.json') -Raw|ConvertFrom-Json
 $version=[string]$manifest.version
 if($version -notmatch '^\d+\.\d+\.\d+$' -or $manifest.base -ne 'b73'){throw 'Unsupported game package'}
-$archive=Join-Path $pack ('RayLink-Coop-Pack-MO2-b73-'+$version+'.zip')
+$archive=Join-Path $pack ('Zone-Coop-Pack-'+$version+'.zip')
+if(-not(Test-Path -LiteralPath $archive)){$archive=Join-Path $pack ('RayLink-Coop-Pack-MO2-b73-'+$version+'.zip')}
 if(-not(Test-Path -LiteralPath $archive)){throw 'Build the reviewed game package first'}
 foreach($file in $manifest.files){if((Get-FileHash -LiteralPath (Join-Path $pack $file.file)).Hash -ine $file.sha256){throw 'Game payload hash mismatch'}}
 # Refuse an archive built before the current reviewed source/manifest.
@@ -45,6 +47,7 @@ Copy-Item -LiteralPath $archive -Destination (Join-Path $starter 'bundled\zone-c
 $base='https://github.com/'+$Repository+'/releases/download/'+$tag+'/'
 $config=[ordered]@{productName='Zone Coop';feedUrl='https://github.com/'+$Repository+'/releases/latest/download/channel.json';repository=$Repository}
 $notes=@(('Пакет '+$version+' для нашого сервера.'),'Окремий прогрес і камери фракцій.','Моди та рушій оновлюються разом.')
+if($ReleaseNotes){$notes=@($ReleaseNotes)}
 $gameArtifact=[ordered]@{url=$base+'zone-coop-pack.zip';sha256=(Get-FileHash -LiteralPath $archive).Hash.ToLowerInvariant();bytes=(Get-Item -LiteralPath $archive).Length}
 $launcherArtifact=[ordered]@{url=$base+'ZoneCoop.exe';sha256=(Get-FileHash -LiteralPath $exe).Hash.ToLowerInvariant();bytes=(Get-Item -LiteralPath $exe).Length;version=$launcherVersion}
 $online=[ordered]@{schema=1;product='zone-coop';gameVersion=$version;minimumLauncherVersion='0.1.0';server=$Server;notes=$notes;package=$gameArtifact;launcher=$launcherArtifact}
