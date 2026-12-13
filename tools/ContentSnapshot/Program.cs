@@ -2,7 +2,8 @@ using ZoneCoop;
 if (args.Length == 5 && args[0] == "--verify-managed")
 {
     var source = Path.GetFullPath(args[1]); var package = Path.GetFullPath(args[2]); var content = Path.GetFullPath(args[3]);
-    var snapshot = ManagedGame.Load(content, "0.5.11", "159.224.186.228:27961");
+    var metadata = Json.Read<ContentSnapshot>(File.ReadAllText(Path.Combine(content, "content.json")));
+    var snapshot = ManagedGame.Load(content, metadata.GameVersion, "159.224.186.228:27961");
     var plan = ManagedGame.Plan(source, snapshot, package, content);
     if (plan.Missing.Count != 0) throw new InvalidDataException("Missing: " + string.Join(", ", plan.Missing));
     var hash = TrustedUpdates.Hash(Path.Combine(content, "zone-coop-content.zip")); var watch = System.Diagnostics.Stopwatch.StartNew();
