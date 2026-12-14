@@ -122,7 +122,7 @@ def matches(remote,expected):return remote['name']==expected['name']and remote['
 def publish(folder,assets):
     release=api('GET',f'/repos/{REPO}/releases/tags/{TAG}')
     if release is None:
-        release=api('POST',f'/repos/{REPO}/releases',dict(tag_name=TAG,target_commitish=os.environ['GITHUB_SHA'],name='Zone Coop · 0.5.15 / 0.2.3 — схрони та оновлення лаунчера',body=(HERE/'notes.md').read_text(),draft=True,prerelease=False))
+        release=api('POST',f'/repos/{REPO}/releases',dict(tag_name=TAG,target_commitish=os.environ['GITHUB_SHA'],name='Zone Coop · 0.5.15 / 0.2.3 — схрони та оновлення лаунчера',body=(HERE/'notes.md').read_text(encoding='utf-8'),draft=True,prerelease=False))
     assert release and release['tag_name']==TAG
     rid=release['id'];existing={a['name']:a for a in release['assets']}
     for asset in assets:
