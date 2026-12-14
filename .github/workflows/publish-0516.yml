@@ -1,0 +1,38 @@
+name: Publish verified Zone Coop 0.5.16
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.release/0516/**'
+      - '.github/workflows/publish-0516.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zone-coop-publish-0516
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Check out public publication helper
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init "$RUNNER_TEMP/zone-publication"
+          git -C "$RUNNER_TEMP/zone-publication" config core.autocrlf false
+          git -C "$RUNNER_TEMP/zone-publication" remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git -C "$RUNNER_TEMP/zone-publication" fetch --depth=1 origin "$GITHUB_SHA"
+          git -C "$RUNNER_TEMP/zone-publication" checkout --detach FETCH_HEAD
+      - name: Verify exact signed artifacts and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: python "$RUNNER_TEMP/zone-publication/.release/0516/publish.py"
