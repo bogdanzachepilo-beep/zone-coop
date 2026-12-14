@@ -1,0 +1,554 @@
+{
+  "schema": 1,
+  "repository": "bogdanzachepilo-beep/zone-coop",
+  "baseTag": "coop-0.5.14-launcher-0.2.2",
+  "tag": "coop-0.5.15-launcher-0.2.3",
+  "base": [
+    {
+      "name": "channel.json",
+      "source": "channel.json",
+      "bytes": 1506,
+      "sha256": "8e82b834cca5093e657958b05bd61a5e3ed89bffab1e4b5b21427f8a9cbf4030"
+    },
+    {
+      "name": "channel.sig",
+      "source": "channel.sig",
+      "bytes": 512,
+      "sha256": "35e47f1d99c6b336b7c2a6bb0dce82392c29334c879c93c82a583c75649fa221"
+    },
+    {
+      "name": "zone-coop-pack.zip",
+      "source": "zone-coop-pack.zip",
+      "bytes": 11942318,
+      "sha256": "b1fd77cd676ca471a093e6a4de430d54cc12165582a9d1d28f080b13965faffc"
+    },
+    {
+      "name": "zone-coop-content.zip",
+      "source": "zone-coop-content.zip",
+      "bytes": 616406,
+      "sha256": "2de6594f2216e432bed4551a08794406d2c2ff578022f178eb9bc8654f378c0f"
+    },
+    {
+      "name": "zone-coop-installation.zip",
+      "source": "zone-coop-installation.zip",
+      "bytes": 37100514,
+      "sha256": "19ce0330db521bffe2677ca9d55016c01794451c96f9a138133cb4ef5aad0271"
+    },
+    {
+      "name": "ZoneCoop.exe",
+      "source": "ZoneCoop.exe",
+      "bytes": 54333702,
+      "sha256": "8b86fdbc5f4b1b4725eebcfa4b139de3d8bb610d969882fece8617df07234176"
+    }
+  ],
+  "assets": [
+    {
+      "name": "channel.json",
+      "bytes": 1488,
+      "sha256": "38258ad702a3b148d24ed22304082615b84780959e7e5d57ed0b6fb601eba82b"
+    },
+    {
+      "name": "channel.sig",
+      "bytes": 512,
+      "sha256": "dc7371914d7ed5eb85fab7f590ba39e0deffcd6a9e2076496037ee8f0003e9bf"
+    },
+    {
+      "name": "zone-coop-pack.zip",
+      "bytes": 11942104,
+      "sha256": "c46c1f8f46db1d3c3af6090d341d142ccf851f0af4cffa3bf0fa5877f5356846"
+    },
+    {
+      "name": "zone-coop-content.zip",
+      "bytes": 616408,
+      "sha256": "92fabfcc3a22ed96e30f6be6439b4b722ea13be1a597108d3cd5d6a61d7b08b4"
+    },
+    {
+      "name": "zone-coop-installation.zip",
+      "bytes": 37100658,
+      "sha256": "e67b8d4afbacece351cd190b75cae4a16f71f99f3a7a30cd782a57b22f8f22b2"
+    },
+    {
+      "name": "ZoneCoop.exe",
+      "bytes": 54333730,
+      "sha256": "110d16b2ec6914810184f5167d99c023744b51f715c31506b3aeb586660ce2df"
+    }
+  ],
+  "wrappers": {
+    "Zone-Coop-Launcher.zip": [
+      {
+        "name": "Zone-Coop/launcher-config.json",
+        "sha256": "4c1987e995cf5ffe06f46db18f58e9201d70e6455685e1e4b6fc9f55e222c49c",
+        "bytes": 190,
+        "date": [
+          2026,
+          12,
+          14,
+          21,
+          58,
+          20
+        ],
+        "attributes": 0,
+        "source": "baseline"
+      },
+      {
+        "name": "Zone-Coop/START-HERE-UA.txt",
+        "sha256": "351420190a02cae2de8b285775b609c7be59cce04ac6bc57dfa8ca157cd60df3",
+        "bytes": 2660,
+        "date": [
+          2026,
+          12,
+          14,
+          21,
+          58,
+          20
+        ],
+        "attributes": 0,
+        "source": "inline",
+        "data": "Wk9ORSBDT09QIOKAlCDQu9Cw0YPQvdGH0LXRgCAwLjIuMywg0L/QsNC60LXRgiAwLjUuMTUKCjEuINCg0L7Qt9C/0LDQutGD0LnRgtC1INCy0YHRjiDQv9Cw0L/QutGDIFpvbmUtQ29vcCDRgyDRgdCy0L7RlCDQt9GA0YPRh9C90LUg0LzRltGB0YbQtS4KMi4g0JfQsNC/0YPRgdGC0ZbRgtGMIFpvbmVDb29wLmV4ZS4g0J7QtNC40L0g0YDQsNC3INC+0LHQtdGA0ZbRgtGMINCz0L7RgtC+0LLRgyBHQU1NQQogICDQtyBiaW4sIGdhbWVkYXRhINGWIGZzZ2FtZV9hLmx0eC4g0KMgwqvQn9GA0L7RhNGW0LvRlsK7INC+0LHQtdGA0ZbRgtGMINGH0LjQvdC90L7Qs9C+INC/0LXRgNGB0L7QvdCw0LbQsAogICDQsNCx0L4g0YHRgtCy0L7RgNGW0YLRjCDRgdCy0ZbQuSDQv9GA0L7RhNGW0LvRjCBab25lIENvb3AuINCd0L7QstC40Lkg0L/RgNC+0YTRltC70Ywg4oCUINC90L7QstC40Lkg0L/QtdGA0YHQvtC90LDQti4KMy4g0J3QsNGC0LjRgdC90ZbRgtGMIMKr0J/RltC00LPQvtGC0YPQstCw0YLQuCDQvtC90LvQsNC50L0t0LPRgNGDwrsuINCb0LDRg9C90YfQtdGAINGB0YLQstC+0YDQuNGC0Ywg0L7QutGA0LXQvNGDCiAgINC/0LDQv9C60YMgWm9uZSBDb29wIE9ubGluZSDQv9C+0YDRg9GHINGW0LcgR0FNTUEsINC70LjRiNC1INC3INC/0L7RgtGA0ZbQsdC90LjQvNC4INGB0LXRgNCy0LXRgNGDINC80L7QtNCw0LzQuC4KICAg0J/QvtGC0ZbQvCDQvdCw0YLQuNGB0L3RltGC0YwgwqvQk9GA0LDRgtC4wrsuINCS0LjRhdGW0LTQvdCwIEdBTU1BINGWINC60LvRjtGHINC/0LXRgNGB0L7QvdCw0LbQsCDQt9Cw0LvQuNGI0LDRjtGC0YzRgdGPINCy0LDRiNC40LzQuC4KNC4g0JPQvtC70L7QstC90LUg0LLRltC60L3QviDQstGW0LTQutGA0LjQstCw0ZTRgtGM0YHRjyDQtyDQu9C+0LrQsNC70YzQvdC40Lwg0L/QsNC60LXRgtC+0LwsINCx0LXQtyDQvtGH0ZbQutGD0LLQsNC90L3RjyBHaXRIdWIuCiAgINCf0LXRgNC10LLRltGA0LrQsCDQvtC90L7QstC70LXQvdGMINGWINC30LDQstCw0L3RgtCw0LbQtdC90L3RjyDQvdC+0LLQvtCz0L4g0LvQsNGD0L3Rh9C10YDQsCDQv9GA0LDRhtGO0Y7RgtGMINGDINGE0L7QvdGWLiDQoyDQstC60LvQsNC00YbRlgogICDCq9CX0LDQstCw0L3RgtCw0LbQtdC90L3Rj8K7INC80L7QttC90LAg0L/QtdGA0LXQstGW0YDQuNGC0Lgg0YHRgtCw0L0g0ZYg0LLRgNGD0YfQvdGDINC+0L3QvtCy0LjRgtC4INC/0LDQutC10YIg0LPRgNC4Lgo1LiDCq9CT0YDQsNGC0LjCuyDQstC80LjQutCw0ZTRgtGM0YHRjywg0LrQvtC70Lgg0YHQtdGA0LLQtdGAINCy0ZbQtNC/0L7QstGW0LTQsNGULiDQn9C10YDQtdCy0ZbRgNC60LAg0LrQvtC20L3RliAxNSDRgdC10LrRg9C90LQuDQo2LiDQmtC90L7Qv9C60LAgwqvQodGC0LLQvtGA0LjRgtC4INGP0YDQu9C40LrCuyDRgdGC0LLQvtGA0Y7RlCDRj9GA0LvQuNC6INC90LAg0YDQvtCx0L7Rh9C+0LzRgyDRgdGC0L7Qu9GWLgogICDQoyDQvdCw0LvQsNGI0YLRg9Cy0LDQvdC90Y/RhSDQvNC+0LbQvdCwINC+0YfQuNGB0YLQuNGC0Lgg0YHRgtCw0YDRliDRhNCw0LnQu9C4INC+0L3QvtCy0LvQtdC90YwuCgrQodC10YDQstC10YA6IDE1OS4yMjQuMTg2LjIyODoyNzk2MQrQndCw0Y/QstC90ZYg0LrQu9GO0YfRliDQv9C10YDRgdC+0L3QsNC20ZbQsiDRliDRgdC10YDQstC10YDQvdGWINGA0LXRh9GWINC30LHQtdGA0ZbQs9Cw0Y7RgtGM0YHRjy4K0J3QvtCy0ZYg0L/RgNC+0YTRltC70ZYg0YHRgtCy0L7RgNGO0Y7RgtGM0YHRjyDQvtC60YDQtdC80L4g0LIgTG9jYWxBcHBEYXRhXFpvbmVDb29wTGF1bmNoZXJccHJvZmlsZXMuCtCQ0LTQvNGW0L3RgdGM0LrQuNC5INGB0YbQtdC90LDRgNGW0Lkg0LfQsNC00LDRlNGC0YzRgdGPINGC0ZbQu9GM0LrQuCDQu9C+0LrQsNC70YzQvdC+INGDINC90LDQu9Cw0YjRgtGD0LLQsNC90L3Rj9GFLgrQndC1INC/0LXRgNC10LTQsNCy0LDQudGC0LUg0ZbQvdGI0LjQvCDRgdCy0ZbQuSDQv9GA0L7RhNGW0LvRjCDQsNCx0L4g0LrQu9GO0YfRli4KCtCf0L7QstC90LUg0LLRgdGC0LDQvdC+0LLQu9C10L3QvdGPOiDCq9CX0LDQstCw0L3RgtCw0LbQtdC90L3Rj8K7IOKGkiDCq9CS0YHRgtCw0L3QvtCy0LjRgtC4IEdBTU1BwrsuCtCe0LHQtdGA0ZbRgtGMINC/0L7RgNC+0LbQvdGOINC/0LDQv9C60YMg0Lcg0LTQvtGB0YLQsNGC0L3RltC8INCy0ZbQu9GM0L3QuNC8INC80ZbRgdGG0LXQvC4g0IbQvdGI0LjQuSDQu9Cw0YPQvdGH0LXRgArQtNC70Y8g0LLRgdGC0LDQvdC+0LLQu9C10L3QvdGPINGC0LAg0LPRgNC4INC90LUg0L/QvtGC0YDRltCx0L3QuNC5LgoK0K/QutGJ0L4gR2l0SHViINC90LXQtNC+0YHRgtGD0L/QvdC40Lk6INC+0YLRgNC40LzQsNC50YLQtSDRhtC10LkgWklQINC90LDQv9GA0Y/QvNGDINGC0LAg0YDQvtC30L/QsNC60YPQudGC0LUg0LLRgdGOINC/0LDQv9C60YMuCtCd0LDRgdGC0YPQv9C90LjQuSDQv9GW0LTQv9C40YHQsNC90LjQuSBaSVAg0LzQvtC20L3QsCDQstGW0LTQutGA0LjRgtC4INGH0LXRgNC10LcgwqvQl9Cw0LLQsNC90YLQsNC20LXQvdC90Y/CuyDihpIKwqvQktGW0LTQutGA0LjRgtC4INC/0LDQutC10YIg0Lcg0LTQuNGB0LrQsMK7LiDQlNC70Y8g0LPRgNC4INC/0L7RgtGA0ZbQsdC90LUg0Lcn0ZTQtNC90LDQvdC90Y8g0Lcg0YHQtdGA0LLQtdGA0L7QvC4="
+      },
+      {
+        "name": "Zone-Coop/THIRD-PARTY-NOTICES.txt",
+        "sha256": "b0db56fcadb5c335c10e7b9adee9af9e2cdb6907cd509872edb126ac0c0713e2",
+        "bytes": 1239,
+        "date": [
+          2026,
+          12,
+          12,
+          20,
+          5,
+          2
+        ],
+        "attributes": 0,
+        "source": "baseline"
+      },
+      {
+        "name": "Zone-Coop/ZoneCoop.exe",
+        "sha256": "110d16b2ec6914810184f5167d99c023744b51f715c31506b3aeb586660ce2df",
+        "bytes": 54333730,
+        "date": [
+          2026,
+          12,
+          14,
+          21,
+          56,
+          4
+        ],
+        "attributes": 0,
+        "source": "artifact",
+        "artifact": "ZoneCoop.exe"
+      },
+      {
+        "name": "Zone-Coop/bundled/channel.json",
+        "sha256": "d2eab0260056334afc951b347e19198a1825f07db5bf8ca0637a6073827ed910",
+        "bytes": 926,
+        "date": [
+          2026,
+          12,
+          14,
+          21,
+          58,
+          20
+        ],
+        "attributes": 0,
+        "source": "inline",
+        "data": "ew0KICAic2NoZW1hIjogMSwNCiAgInByb2R1Y3QiOiAiem9uZS1jb29wIiwNCiAgImdhbWVWZXJzaW9uIjogIjAuNS4xNSIsDQogICJtaW5pbXVtTGF1bmNoZXJWZXJzaW9uIjogIjAuMi4zIiwNCiAgInNlcnZlciI6ICIxNTkuMjI0LjE4Ni4yMjg6Mjc5NjEiLA0KICAibm90ZXMiOiBbDQogICAgItCS0ZbQtNC90L7QstC70LXQvdC+INCy0ZbQtNC60YDQuNCy0LDQvdC90Y8g0YHRhdGA0L7QvdGW0LIg0LHQtdC3INC30LDQvNC60LAuIiwNCiAgICAi0JvQsNGD0L3Rh9C10YAgMC4yLjMg0L/RgNC40LnQvNCw0ZQgWE1MLdC70L7QutCw0LvRltC30LDRhtGW0Y4g0L/QsNC60LXRgtCwLiIsDQogICAgItCh0L/QvtGH0LDRgtC60YMg0L7QvdC+0LLRltGC0Ywg0LvQsNGD0L3Rh9C10YAsINC/0L7RgtGW0Lwg0L/QsNC60LXRgiAwLjUuMTUuIg0KICBdLA0KICAicGFja2FnZSI6IHsNCiAgICAidXJsIjogInpvbmUtY29vcC1wYWNrLnppcCIsDQogICAgInNoYTI1NiI6ICJjNDZjMWY4ZjQ2ZGIxZDNjM2FmNjA5MGQzNDFkMTQyY2NmODUxZjBhZjRjZmZhM2JmMGZhNTg3N2Y1MzU2ODQ2IiwNCiAgICAiYnl0ZXMiOiAxMTk0MjEwNA0KICB9LA0KICAiY29udGVudCI6IHsNCiAgICAidXJsIjogInpvbmUtY29vcC1jb250ZW50LnppcCIsDQogICAgInNoYTI1NiI6ICI5MmZhYmZjYzNhMjJlZDk2ZTMwZjZiZTY0MzliNGI3MjJlYTEzYmUxYTU5NzEwOGQzY2Q1ZDZhNjFkN2IwOGI0IiwNCiAgICAiYnl0ZXMiOiA2MTY0MDgNCiAgfSwNCiAgImluc3RhbGxhdGlvbiI6IHsNCiAgICAidXJsIjogInpvbmUtY29vcC1pbnN0YWxsYXRpb24uemlwIiwNCiAgICAic2hhMjU2IjogImU2N2I4ZDRhZmJhY2VjZTM1MWNkMTkwYjc1Y2FlNGExNmY3MWY5OWYzYTdhMzBjZDc4MmE1N2IyMmY4ZjIyYjIiLA0KICAgICJieXRlcyI6IDM3MTAwNjU4DQogIH0NCn0="
+      },
+      {
+        "name": "Zone-Coop/bundled/channel.sig",
+        "sha256": "317aba71fe460eaf30cea32340009e9a7d4e7f981e50308452e1a2c376a09d49",
+        "bytes": 512,
+        "date": [
+          2026,
+          12,
+          14,
+          21,
+          58,
+          20
+        ],
+        "attributes": 0,
+        "source": "inline",
+        "data": "b0hmcTJEdHdBRFZnbFljWXlSTUpudTY3L1g3a2p5YU1KU2ltakRYbGdvWGhEc2Z3WGRPNE1Ka2ZlYmpYY1ZzTFlqZVY1RXdqa2xVSXlTbzRmZFJ3NmVpREtGcWVOcjR2Qk5aVWFyMS9CaXJGUmxzS0tBMmw0RFowSHk4NlovTUZpN015M3F2cTQ4ZzFhWWZ1ZFJ3VVBDYWdnZHM3TlJmeDFTeFQ0R1JqZmRqN1RjV1BxaWFtYUsyemlLOUQvSzcrc3FWN2MxOStEU09lSmNHdEw0czJ6YjV1SFh1OXVGYndvYVo1YVVZYnhyZzNOVi9yQUpnRkFxY1NxenVrMWdyY2pDNFNhTGI2bWVhMHcySURHTnRXY2NKQnJpdHovazlZRmFjZXh1cjkvK2IwVjdOQUdaVEkwMU1JZ3crL3VwS1FBcG9LRW9ZMzVMODUwSjJtL01MMFhXVzZPc3dPOWhVY2JpckNLUEFwVEZMVWxDTXV5VUhJVWRyRnEwa3MycFJoVFc1ODBHQzBDcEF3V2o4U0JnVlkxQWRsaGhJNmptQkpxY3E4VHhZWDZpTmd1UkVhRUwyMk5yN2FUdHN4ZlR0dEh1dFZ2YTZPVTUwM1cyZVFsaVpqSG8vRjdtNGdjeWhKNGoyVXYrRDdLb2xRdC81L0NIVTdCZjN4bmduT1lNbG0="
+      },
+      {
+        "name": "Zone-Coop/bundled/zone-coop-content.zip",
+        "sha256": "92fabfcc3a22ed96e30f6be6439b4b722ea13be1a597108d3cd5d6a61d7b08b4",
+        "bytes": 616408,
+        "date": [
+          2026,
+          12,
+          14,
+          21,
+          58,
+          14
+        ],
+        "attributes": 0,
+        "source": "artifact",
+        "artifact": "zone-coop-content.zip"
+      },
+      {
+        "name": "Zone-Coop/bundled/zone-coop-installation.zip",
+        "sha256": "e67b8d4afbacece351cd190b75cae4a16f71f99f3a7a30cd782a57b22f8f22b2",
+        "bytes": 37100658,
+        "date": [
+          2026,
+          12,
+          14,
+          21,
+          58,
+          18
+        ],
+        "attributes": 0,
+        "source": "artifact",
+        "artifact": "zone-coop-installation.zip"
+      },
+      {
+        "name": "Zone-Coop/bundled/zone-coop-pack.zip",
+        "sha256": "c46c1f8f46db1d3c3af6090d341d142ccf851f0af4cffa3bf0fa5877f5356846",
+        "bytes": 11942104,
+        "date": [
+          2026,
+          12,
+          14,
+          21,
+          58,
+          14
+        ],
+        "attributes": 0,
+        "source": "artifact",
+        "artifact": "zone-coop-pack.zip"
+      },
+      {
+        "name": "Zone-Coop/notices/dotnet-LICENSE.txt",
+        "sha256": "d7a68596ab69b06f51ca278a6545148e4269a9381c26d597c13df5d88e08cf5b",
+        "bytes": 1139,
+        "date": [
+          2026,
+          11,
+          20,
+          0,
+          4,
+          0
+        ],
+        "attributes": 0,
+        "source": "baseline"
+      },
+      {
+        "name": "Zone-Coop/notices/dotnet-THIRD-PARTY-NOTICES.txt",
+        "sha256": "30223b42688d7bd349b4dcf0008ee14b4f2364a6a7fc504ee2e4276f873c7e20",
+        "bytes": 83209,
+        "date": [
+          2026,
+          11,
+          20,
+          0,
+          4,
+          0
+        ],
+        "attributes": 0,
+        "source": "baseline"
+      },
+      {
+        "name": "Zone-Coop/notices/ENGINE-LICENSE.txt",
+        "sha256": "6ad2ca1f1bffd92c92cba765dbe83aa5d1693cb7ad8cc77a0f04ef59f9d9d399",
+        "bytes": 1197,
+        "date": [
+          2026,
+          12,
+          6,
+          18,
+          28,
+          52
+        ],
+        "attributes": 0,
+        "source": "baseline"
+      },
+      {
+        "name": "Zone-Coop/notices/windowsdesktop-LICENSE.txt",
+        "sha256": "a89886665765362eb77e0f8e26602c924520041d1711b2eedc136434fe4d01ab",
+        "bytes": 1137,
+        "date": [
+          2026,
+          11,
+          20,
+          0,
+          7,
+          20
+        ],
+        "attributes": 0,
+        "source": "baseline"
+      }
+    ],
+    "Zone-Coop-Offline.zip": [
+      {
+        "name": "Zone-Coop/launcher-config.json",
+        "sha256": "4c1987e995cf5ffe06f46db18f58e9201d70e6455685e1e4b6fc9f55e222c49c",
+        "bytes": 190,
+        "date": [
+          2026,
+          12,
+          14,
+          21,
+          58,
+          20
+        ],
+        "attributes": 0,
+        "source": "baseline"
+      },
+      {
+        "name": "Zone-Coop/OFFLINE-UA.txt",
+        "sha256": "b218e7fbaad72c06df1ff2ed2680de6ff1dc029ca584baa9092b0f163950cd72",
+        "bytes": 388,
+        "date": [
+          2026,
+          12,
+          14,
+          21,
+          58,
+          24
+        ],
+        "attributes": 0,
+        "source": "baseline"
+      },
+      {
+        "name": "Zone-Coop/START-HERE-UA.txt",
+        "sha256": "351420190a02cae2de8b285775b609c7be59cce04ac6bc57dfa8ca157cd60df3",
+        "bytes": 2660,
+        "date": [
+          2026,
+          12,
+          14,
+          21,
+          58,
+          20
+        ],
+        "attributes": 0,
+        "source": "inline",
+        "data": "Wk9ORSBDT09QIOKAlCDQu9Cw0YPQvdGH0LXRgCAwLjIuMywg0L/QsNC60LXRgiAwLjUuMTUKCjEuINCg0L7Qt9C/0LDQutGD0LnRgtC1INCy0YHRjiDQv9Cw0L/QutGDIFpvbmUtQ29vcCDRgyDRgdCy0L7RlCDQt9GA0YPRh9C90LUg0LzRltGB0YbQtS4KMi4g0JfQsNC/0YPRgdGC0ZbRgtGMIFpvbmVDb29wLmV4ZS4g0J7QtNC40L0g0YDQsNC3INC+0LHQtdGA0ZbRgtGMINCz0L7RgtC+0LLRgyBHQU1NQQogICDQtyBiaW4sIGdhbWVkYXRhINGWIGZzZ2FtZV9hLmx0eC4g0KMgwqvQn9GA0L7RhNGW0LvRlsK7INC+0LHQtdGA0ZbRgtGMINGH0LjQvdC90L7Qs9C+INC/0LXRgNGB0L7QvdCw0LbQsAogICDQsNCx0L4g0YHRgtCy0L7RgNGW0YLRjCDRgdCy0ZbQuSDQv9GA0L7RhNGW0LvRjCBab25lIENvb3AuINCd0L7QstC40Lkg0L/RgNC+0YTRltC70Ywg4oCUINC90L7QstC40Lkg0L/QtdGA0YHQvtC90LDQti4KMy4g0J3QsNGC0LjRgdC90ZbRgtGMIMKr0J/RltC00LPQvtGC0YPQstCw0YLQuCDQvtC90LvQsNC50L0t0LPRgNGDwrsuINCb0LDRg9C90YfQtdGAINGB0YLQstC+0YDQuNGC0Ywg0L7QutGA0LXQvNGDCiAgINC/0LDQv9C60YMgWm9uZSBDb29wIE9ubGluZSDQv9C+0YDRg9GHINGW0LcgR0FNTUEsINC70LjRiNC1INC3INC/0L7RgtGA0ZbQsdC90LjQvNC4INGB0LXRgNCy0LXRgNGDINC80L7QtNCw0LzQuC4KICAg0J/QvtGC0ZbQvCDQvdCw0YLQuNGB0L3RltGC0YwgwqvQk9GA0LDRgtC4wrsuINCS0LjRhdGW0LTQvdCwIEdBTU1BINGWINC60LvRjtGHINC/0LXRgNGB0L7QvdCw0LbQsCDQt9Cw0LvQuNGI0LDRjtGC0YzRgdGPINCy0LDRiNC40LzQuC4KNC4g0JPQvtC70L7QstC90LUg0LLRltC60L3QviDQstGW0LTQutGA0LjQstCw0ZTRgtGM0YHRjyDQtyDQu9C+0LrQsNC70YzQvdC40Lwg0L/QsNC60LXRgtC+0LwsINCx0LXQtyDQvtGH0ZbQutGD0LLQsNC90L3RjyBHaXRIdWIuCiAgINCf0LXRgNC10LLRltGA0LrQsCDQvtC90L7QstC70LXQvdGMINGWINC30LDQstCw0L3RgtCw0LbQtdC90L3RjyDQvdC+0LLQvtCz0L4g0LvQsNGD0L3Rh9C10YDQsCDQv9GA0LDRhtGO0Y7RgtGMINGDINGE0L7QvdGWLiDQoyDQstC60LvQsNC00YbRlgogICDCq9CX0LDQstCw0L3RgtCw0LbQtdC90L3Rj8K7INC80L7QttC90LAg0L/QtdGA0LXQstGW0YDQuNGC0Lgg0YHRgtCw0L0g0ZYg0LLRgNGD0YfQvdGDINC+0L3QvtCy0LjRgtC4INC/0LDQutC10YIg0LPRgNC4Lgo1LiDCq9CT0YDQsNGC0LjCuyDQstC80LjQutCw0ZTRgtGM0YHRjywg0LrQvtC70Lgg0YHQtdGA0LLQtdGAINCy0ZbQtNC/0L7QstGW0LTQsNGULiDQn9C10YDQtdCy0ZbRgNC60LAg0LrQvtC20L3RliAxNSDRgdC10LrRg9C90LQuDQo2LiDQmtC90L7Qv9C60LAgwqvQodGC0LLQvtGA0LjRgtC4INGP0YDQu9C40LrCuyDRgdGC0LLQvtGA0Y7RlCDRj9GA0LvQuNC6INC90LAg0YDQvtCx0L7Rh9C+0LzRgyDRgdGC0L7Qu9GWLgogICDQoyDQvdCw0LvQsNGI0YLRg9Cy0LDQvdC90Y/RhSDQvNC+0LbQvdCwINC+0YfQuNGB0YLQuNGC0Lgg0YHRgtCw0YDRliDRhNCw0LnQu9C4INC+0L3QvtCy0LvQtdC90YwuCgrQodC10YDQstC10YA6IDE1OS4yMjQuMTg2LjIyODoyNzk2MQrQndCw0Y/QstC90ZYg0LrQu9GO0YfRliDQv9C10YDRgdC+0L3QsNC20ZbQsiDRliDRgdC10YDQstC10YDQvdGWINGA0LXRh9GWINC30LHQtdGA0ZbQs9Cw0Y7RgtGM0YHRjy4K0J3QvtCy0ZYg0L/RgNC+0YTRltC70ZYg0YHRgtCy0L7RgNGO0Y7RgtGM0YHRjyDQvtC60YDQtdC80L4g0LIgTG9jYWxBcHBEYXRhXFpvbmVDb29wTGF1bmNoZXJccHJvZmlsZXMuCtCQ0LTQvNGW0L3RgdGM0LrQuNC5INGB0YbQtdC90LDRgNGW0Lkg0LfQsNC00LDRlNGC0YzRgdGPINGC0ZbQu9GM0LrQuCDQu9C+0LrQsNC70YzQvdC+INGDINC90LDQu9Cw0YjRgtGD0LLQsNC90L3Rj9GFLgrQndC1INC/0LXRgNC10LTQsNCy0LDQudGC0LUg0ZbQvdGI0LjQvCDRgdCy0ZbQuSDQv9GA0L7RhNGW0LvRjCDQsNCx0L4g0LrQu9GO0YfRli4KCtCf0L7QstC90LUg0LLRgdGC0LDQvdC+0LLQu9C10L3QvdGPOiDCq9CX0LDQstCw0L3RgtCw0LbQtdC90L3Rj8K7IOKGkiDCq9CS0YHRgtCw0L3QvtCy0LjRgtC4IEdBTU1BwrsuCtCe0LHQtdGA0ZbRgtGMINC/0L7RgNC+0LbQvdGOINC/0LDQv9C60YMg0Lcg0LTQvtGB0YLQsNGC0L3RltC8INCy0ZbQu9GM0L3QuNC8INC80ZbRgdGG0LXQvC4g0IbQvdGI0LjQuSDQu9Cw0YPQvdGH0LXRgArQtNC70Y8g0LLRgdGC0LDQvdC+0LLQu9C10L3QvdGPINGC0LAg0LPRgNC4INC90LUg0L/QvtGC0YDRltCx0L3QuNC5LgoK0K/QutGJ0L4gR2l0SHViINC90LXQtNC+0YHRgtGD0L/QvdC40Lk6INC+0YLRgNC40LzQsNC50YLQtSDRhtC10LkgWklQINC90LDQv9GA0Y/QvNGDINGC0LAg0YDQvtC30L/QsNC60YPQudGC0LUg0LLRgdGOINC/0LDQv9C60YMuCtCd0LDRgdGC0YPQv9C90LjQuSDQv9GW0LTQv9C40YHQsNC90LjQuSBaSVAg0LzQvtC20L3QsCDQstGW0LTQutGA0LjRgtC4INGH0LXRgNC10LcgwqvQl9Cw0LLQsNC90YLQsNC20LXQvdC90Y/CuyDihpIKwqvQktGW0LTQutGA0LjRgtC4INC/0LDQutC10YIg0Lcg0LTQuNGB0LrQsMK7LiDQlNC70Y8g0LPRgNC4INC/0L7RgtGA0ZbQsdC90LUg0Lcn0ZTQtNC90LDQvdC90Y8g0Lcg0YHQtdGA0LLQtdGA0L7QvC4="
+      },
+      {
+        "name": "Zone-Coop/THIRD-PARTY-NOTICES.txt",
+        "sha256": "b0db56fcadb5c335c10e7b9adee9af9e2cdb6907cd509872edb126ac0c0713e2",
+        "bytes": 1239,
+        "date": [
+          2026,
+          12,
+          12,
+          20,
+          5,
+          2
+        ],
+        "attributes": 0,
+        "source": "baseline"
+      },
+      {
+        "name": "Zone-Coop/ZoneCoop.exe",
+        "sha256": "110d16b2ec6914810184f5167d99c023744b51f715c31506b3aeb586660ce2df",
+        "bytes": 54333730,
+        "date": [
+          2026,
+          12,
+          14,
+          21,
+          56,
+          4
+        ],
+        "attributes": 0,
+        "source": "artifact",
+        "artifact": "ZoneCoop.exe"
+      },
+      {
+        "name": "Zone-Coop/bundled/channel.json",
+        "sha256": "de35893279a64f87bfafea0f2315315fcfb45bec64a644cb85c9ee411d2a8ffe",
+        "bytes": 751,
+        "date": [
+          2026,
+          12,
+          14,
+          21,
+          58,
+          20
+        ],
+        "attributes": 0,
+        "source": "inline",
+        "data": "ew0KICAic2NoZW1hIjogMSwNCiAgInByb2R1Y3QiOiAiem9uZS1jb29wIiwNCiAgImdhbWVWZXJzaW9uIjogIjAuNS4xNSIsDQogICJtaW5pbXVtTGF1bmNoZXJWZXJzaW9uIjogIjAuMi4zIiwNCiAgInNlcnZlciI6ICIxNTkuMjI0LjE4Ni4yMjg6Mjc5NjEiLA0KICAibm90ZXMiOiBbDQogICAgItCS0ZbQtNC90L7QstC70LXQvdC+INCy0ZbQtNC60YDQuNCy0LDQvdC90Y8g0YHRhdGA0L7QvdGW0LIg0LHQtdC3INC30LDQvNC60LAuIiwNCiAgICAi0JvQsNGD0L3Rh9C10YAgMC4yLjMg0L/RgNC40LnQvNCw0ZQgWE1MLdC70L7QutCw0LvRltC30LDRhtGW0Y4g0L/QsNC60LXRgtCwLiIsDQogICAgItCh0L/QvtGH0LDRgtC60YMg0L7QvdC+0LLRltGC0Ywg0LvQsNGD0L3Rh9C10YAsINC/0L7RgtGW0Lwg0L/QsNC60LXRgiAwLjUuMTUuIg0KICBdLA0KICAicGFja2FnZSI6IHsNCiAgICAidXJsIjogInpvbmUtY29vcC1wYWNrLnppcCIsDQogICAgInNoYTI1NiI6ICJjNDZjMWY4ZjQ2ZGIxZDNjM2FmNjA5MGQzNDFkMTQyY2NmODUxZjBhZjRjZmZhM2JmMGZhNTg3N2Y1MzU2ODQ2IiwNCiAgICAiYnl0ZXMiOiAxMTk0MjEwNA0KICB9LA0KICAiY29udGVudCI6IHsNCiAgICAidXJsIjogInpvbmUtY29vcC1jb250ZW50LnppcCIsDQogICAgInNoYTI1NiI6ICI5MmZhYmZjYzNhMjJlZDk2ZTMwZjZiZTY0MzliNGI3MjJlYTEzYmUxYTU5NzEwOGQzY2Q1ZDZhNjFkN2IwOGI0IiwNCiAgICAiYnl0ZXMiOiA2MTY0MDgNCiAgfQ0KfQ=="
+      },
+      {
+        "name": "Zone-Coop/bundled/channel.sig",
+        "sha256": "61da1124243ffd574efccd45c768a57dd112ead787298dca7ea10ab1ad35671d",
+        "bytes": 512,
+        "date": [
+          2026,
+          12,
+          14,
+          21,
+          58,
+          20
+        ],
+        "attributes": 0,
+        "source": "inline",
+        "data": "UzdicTY4Mm4yZm4xYTJqbDliSjRTTUs4SVM2VnYyNi9vdTZ4dkcvbit5Um96d2pNQlBDS2JCRVQvdEY5OWNUVys1d0oyM0ZuY01GVkVpT0M0N3ljMnB0SzNtY25MSFVSbzJvSDZ5RmdNRUdTeWs0MlB2UktSUHZyUHNURUduc2FFdVQ4M0hpcXV3MCs4b3krejVCb3A2N0tZVmJPb3dON1drMWJGWHJMZXhLcEorL0l6dUhFbU5vV25UWmtXSi9qUGs1WituUkNwZEFXUmVnN3ZMK0N5cWpMdWdrT3NGRFpYTWg2cGMyZXhoTkZhZWpvMmxPNWhOZlRDRXZNN25JWE5ZUFpPdGVHUWRFQ252SDVrYVN3U0g3eFFvU1BVaU5YZFVvaFBnUXRhYk5iOEIzaDd5V2dQaUV5K01LQm13QWtTZ21VaDhoK25KUEN1L1ZBdWhFaGlMOGF1ZWJRQlRZdWRtYXd3b0JiNVlUTVZJMWROc3p5RFBmTXJoQXB1ckZ2UkV6TUtNZHBQUTBJbFJDK2R1QmNoTTNQODU3U0tYaWc2c1AzNDAzNWdHTFRwV1pTWEZIRWp1SGtiSk9sMTZYdTY5TEs1Tkd3bVZYd20yTllOOVZLblV0VkVjYjZDdmVBOUtTSVY2azJ3S0NkMWpRMGx0RzRMaDVuRGJ6cFB1V0Q="
+      },
+      {
+        "name": "Zone-Coop/bundled/zone-coop-content.zip",
+        "sha256": "92fabfcc3a22ed96e30f6be6439b4b722ea13be1a597108d3cd5d6a61d7b08b4",
+        "bytes": 616408,
+        "date": [
+          2026,
+          12,
+          14,
+          21,
+          58,
+          14
+        ],
+        "attributes": 0,
+        "source": "artifact",
+        "artifact": "zone-coop-content.zip"
+      },
+      {
+        "name": "Zone-Coop/bundled/zone-coop-pack.zip",
+        "sha256": "c46c1f8f46db1d3c3af6090d341d142ccf851f0af4cffa3bf0fa5877f5356846",
+        "bytes": 11942104,
+        "date": [
+          2026,
+          12,
+          14,
+          21,
+          58,
+          14
+        ],
+        "attributes": 0,
+        "source": "artifact",
+        "artifact": "zone-coop-pack.zip"
+      },
+      {
+        "name": "Zone-Coop/notices/dotnet-LICENSE.txt",
+        "sha256": "d7a68596ab69b06f51ca278a6545148e4269a9381c26d597c13df5d88e08cf5b",
+        "bytes": 1139,
+        "date": [
+          2026,
+          11,
+          20,
+          0,
+          4,
+          0
+        ],
+        "attributes": 0,
+        "source": "baseline"
+      },
+      {
+        "name": "Zone-Coop/notices/dotnet-THIRD-PARTY-NOTICES.txt",
+        "sha256": "30223b42688d7bd349b4dcf0008ee14b4f2364a6a7fc504ee2e4276f873c7e20",
+        "bytes": 83209,
+        "date": [
+          2026,
+          11,
+          20,
+          0,
+          4,
+          0
+        ],
+        "attributes": 0,
+        "source": "baseline"
+      },
+      {
+        "name": "Zone-Coop/notices/ENGINE-LICENSE.txt",
+        "sha256": "6ad2ca1f1bffd92c92cba765dbe83aa5d1693cb7ad8cc77a0f04ef59f9d9d399",
+        "bytes": 1197,
+        "date": [
+          2026,
+          12,
+          6,
+          18,
+          28,
+          52
+        ],
+        "attributes": 0,
+        "source": "baseline"
+      },
+      {
+        "name": "Zone-Coop/notices/windowsdesktop-LICENSE.txt",
+        "sha256": "a89886665765362eb77e0f8e26602c924520041d1711b2eedc136434fe4d01ab",
+        "bytes": 1137,
+        "date": [
+          2026,
+          11,
+          20,
+          0,
+          7,
+          20
+        ],
+        "attributes": 0,
+        "source": "baseline"
+      }
+    ]
+  },
+  "patch": {
+    "sha256": "2ecd400fcfeeefd01aca6b7fda18995df92053bdf930cdcc28e8f1869cc03a11",
+    "bytes": 356170,
+    "parts": [
+      "0100.patch",
+      "0005.patch",
+      "0006.patch",
+      "0007.patch",
+      "0008.patch",
+      "0009.patch",
+      "0010.patch",
+      "0011.patch",
+      "0012.patch",
+      "0013.patch",
+      "0014.patch",
+      "0015.patch",
+      "0016.patch",
+      "0017.patch",
+      "0018.patch",
+      "0019.patch",
+      "0020.patch",
+      "0021.patch",
+      "0022.patch",
+      "0023.patch",
+      "0024.patch",
+      "0025.patch",
+      "0026.patch",
+      "0027.patch",
+      "0028.patch",
+      "0029.patch",
+      "0030.patch",
+      "0031.patch",
+      "0032.patch",
+      "0033.patch",
+      "0034.patch",
+      "0035.patch",
+      "0036.patch",
+      "0037.patch",
+      "0038.patch",
+      "0039.patch",
+      "0040.patch",
+      "0041.patch",
+      "0042.patch",
+      "0043.patch",
+      "0044.patch",
+      "0045.patch",
+      "0046.patch",
+      "0047.patch",
+      "0048.patch"
+    ]
+  },
+  "trust": {
+    "exponent": "010001",
+    "modulus": "c6f0344d6adcf5a73b79da1bd2f371120233b5d16e7806d271d0cc5126e63ae94adc65d19e2d11eca0bc771917ed33df5428f6640f08cdc2a65e21f81833b14dea78708575b68719d98ec80f656a56f152500d4d9641723445329cfd4630432309bce813a6797928ffcace3d27d1c34c0231b0977aeb062b79b6b529e9fa0f0c88210c4f7a524815ba65b1fea5e6d6a3dadbd39bd51cca766bf14760d95f614ea57a6205213512cd21ca354290005c31e718bf7ad57da45f78f4b7be3ee86a2881deffe0a5bb1d226fe6fbb2ab764764f405c7abd4deb8e5a4f84350e6da6c351488a5e74c5fae655f1507303ffbb380dc426e7ea6307f549f9aacf38a4d1a74eea3b169f0c0669e90d3010bc3c88e2f80791590ddee54fbb0132036155188f49c3d50f9d1e29f5ad02e60defff6fb01b657573c41d19e2640abd68b2aea7c000a8cd8188bcdd9713ac82692c190671e36e45402dffd44acc458c9199b620e19250dd42a78d4c6eadfa4ee1c4b8f5e1b63e1866637ecb02cb6757f8a403379ed"
+  },
+  "wrapperBase": [
+    {
+      "name": "Zone-Coop-Launcher.zip",
+      "source": "Zone-Coop-Launcher.zip",
+      "bytes": 98110959,
+      "sha256": "dd3d7265ab53d586ac480a1a900f14944e18d673e6f6bd91ae4d38062b1bd945"
+    },
+    {
+      "name": "Zone-Coop-Offline.zip",
+      "source": "Zone-Coop-Offline.zip",
+      "bytes": 61288148,
+      "sha256": "e134d42508a871620bf53ebdf3fc64228020cb87c048ac54b0b84e2828fc0e9d"
+    }
+  ]
+}

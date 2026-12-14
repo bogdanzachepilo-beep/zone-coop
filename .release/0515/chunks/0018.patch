@@ -1,0 +1,127 @@
+%tN|$2WE70ZdC_ZnSx71(T#hAag
+ze<9F#FUBw~ZJfrfsC$78^6Pb@yx(;gxcq(D|9}2imt&QbdAAAqwd|Dq^)uCJeihrf
+zKQ+kfz!}DGWUdi@u{q6e<9aTO^6#_$qqdYW%rBSdFXNY&w2^7r-GAM<i~}C19u)z-
+z&)nFPI%d%$^QKh%l^<jG@e)shZI`@<f88%zCQ7b47u$HVGTNcVi)EC4p;G=j+*?q*
+z358msNMHQAcba#~iY;EgF8BR9xXxpvjANjkXYM|xoHgIyl`n^AnLNh2yx;4U)Q8=-
+zhy6?H)O;>|=g^zwbGw|gEXli+Qym^2?IllRyk3>yeX$g;Y%iZj=lg&CU%^tf40!yg
+zOa1?U{~!GOpPx2dJOlXwGQTigJOh(=0W!bD)I0-o0u5DlHEl*yL3&hLGiVyWMAtk6
+ckU0o!0RR91002>++z>qj8UY%g_Yge;E9gW$?f?J)
+
+diff --git a/channel.json b/channel.json
+index 8cd1f391f9314a31895a9197fcf7fd2a76a6b822..03a5b1bd46f4ec79c541370d8183c77897c7e615 100644
+--- a/channel.json
++++ b/channel.json
+@@ -1,33 +1,33 @@
+ {
+   "schema": 1,
+   "product": "zone-coop",
+-  "gameVersion": "0.5.14",
+-  "minimumLauncherVersion": "0.2.2",
++  "gameVersion": "0.5.15",
++  "minimumLauncherVersion": "0.2.3",
+   "server": "159.224.186.228:27961",
+   "notes": [
+-    "Кодові замки та керування гравцями.",
+-    "Виправлення квестів Чорнова й приватності міток.",
+-    "Прибрано повторний пошук віддалених світильників."
++    "Відновлено відкривання схронів без замка.",
++    "Лаунчер 0.2.3 приймає XML-локалізацію пакета.",
++    "Спочатку оновіть лаунчер, потім пакет 0.5.15."
+   ],
+   "package": {
+-    "url": "https://github.com/bogdanzachepilo-beep/zone-coop/releases/download/coop-0.5.14-launcher-0.2.2/zone-coop-pack.zip",
+-    "sha256": "b1fd77cd676ca471a093e6a4de430d54cc12165582a9d1d28f080b13965faffc",
+-    "bytes": 11942318
++    "url": "https://github.com/bogdanzachepilo-beep/zone-coop/releases/download/coop-0.5.15-launcher-0.2.3/zone-coop-pack.zip",
++    "sha256": "c46c1f8f46db1d3c3af6090d341d142ccf851f0af4cffa3bf0fa5877f5356846",
++    "bytes": 11942104
+   },
+   "launcher": {
+-    "url": "https://github.com/bogdanzachepilo-beep/zone-coop/releases/download/coop-0.5.14-launcher-0.2.2/ZoneCoop.exe",
+-    "sha256": "8b86fdbc5f4b1b4725eebcfa4b139de3d8bb610d969882fece8617df07234176",
+-    "bytes": 54333702,
+-    "version": "0.2.2"
++    "url": "https://github.com/bogdanzachepilo-beep/zone-coop/releases/download/coop-0.5.15-launcher-0.2.3/ZoneCoop.exe",
++    "sha256": "110d16b2ec6914810184f5167d99c023744b51f715c31506b3aeb586660ce2df",
++    "bytes": 54333730,
++    "version": "0.2.3"
+   },
+   "content": {
+-    "url": "https://github.com/bogdanzachepilo-beep/zone-coop/releases/download/coop-0.5.14-launcher-0.2.2/zone-coop-content.zip",
+-    "sha256": "2de6594f2216e432bed4551a08794406d2c2ff578022f178eb9bc8654f378c0f",
+-    "bytes": 616406
++    "url": "https://github.com/bogdanzachepilo-beep/zone-coop/releases/download/coop-0.5.15-launcher-0.2.3/zone-coop-content.zip",
++    "sha256": "92fabfcc3a22ed96e30f6be6439b4b722ea13be1a597108d3cd5d6a61d7b08b4",
++    "bytes": 616408
+   },
+   "installation": {
+-    "url": "https://github.com/bogdanzachepilo-beep/zone-coop/releases/download/coop-0.5.14-launcher-0.2.2/zone-coop-installation.zip",
+-    "sha256": "19ce0330db521bffe2677ca9d55016c01794451c96f9a138133cb4ef5aad0271",
+-    "bytes": 37100514
++    "url": "https://github.com/bogdanzachepilo-beep/zone-coop/releases/download/coop-0.5.15-launcher-0.2.3/zone-coop-installation.zip",
++    "sha256": "e67b8d4afbacece351cd190b75cae4a16f71f99f3a7a30cd782a57b22f8f22b2",
++    "bytes": 37100658
+   }
+ }
+\ No newline at end of file
+diff --git a/channel.sig b/channel.sig
+index 589571b3b59530ecb4b27c1868769f73d4ac0613..4f411f9706264ed48b4b6c06f51760a626e8e32a 100644
+--- a/channel.sig
++++ b/channel.sig
+@@ -1 +1 @@
+-jcycGByXZqT/SsVrey+z+fC/0Yz4iCI36ubB+O2wmElPofLwS8G76k71UC0XQGiQMzs2zVlYbhHWNKxT9t3AQq7ssg5uXMcYmneNh7BTlgQfB+WjBJMKa6HlrvCBUxL7K79g0QgVXl/LuzuhaPm/Ja8UbqfyRcfN9mFAcdIzoOTdMSyWSvwduRDQKUlOaHfGd5rYcqkqEgspBMG15Ad7LGR+lsB0TyeDETFNPWrW2qs/G397PRBLnV1xBz47HL5/G+uPkU1gfPuMBmjL/3ol8sLwQ/JhKgMxFckKfrMBpCjBjmMcb0AUKlgh0dak7qbU3Cat9TzkJujS7kSVJxOZ3mdvp9HV3SeUFSkq0icX2idsD85Uh8A5aAD7XLO6DCeCy8cW5tpJXv2n2m+/R7T3MWRRwx6NcZ4gMbqCRV+xVt0bHCkoxmq1ByQ3F3rs/SfJc5UjDF8ZzB+vxGVpmRHPUe/eyK1JgVH+gBUUhLyhgTWCzAQVybO9NwCDdNpE7jCg
+\ No newline at end of file
++G+TBE4HCPjFAAhEMEbdscGvnWyUyjwWKQYvJPJg8F9K5wK+2+U37t9f6lU7mk0oKqA/+7ah9P+hc2Gzo5OiWUofdjjMyYpqRJe52XKyP2CA36sxBZDZ15kuTIODdkumzaG7kTwO/8os9FbqfnkOmkjETPmfaJp90vqraIoB01vwOCZH8/4lKVzQAHChpngsZvL3rD4BK3QrKGwiWepg5qFjGZtIGffLpX/8KiiDQXaS7F78VCo5uQRClfy9TLmjD967jONYsma2f/xonkof6s0ObTHmp6PXRd7D3VYPsmjS4mzk1mxP5D7fu4acgVsDZxvQbmwiEq8ssFd8qU/SDphP/XHY4ffPMh8RIC2yeeQNoVgdJ7ayKJ/eUt/QPxuftoZ0kVgP4ns7IgcA3+uV52JZQauvfzqP7wuFSlOKg/MFtIJAoQba8pI6sD3NTozye+G3vnZMnY9B9Pwsj4ulBnljPmO+V00ay9YGVZwjBYqfK2O8soPJoNWc3XAJcGQpL
+\ No newline at end of file
+diff --git a/zone-coop-content.zip b/zone-coop-content.zip
+index 270088e07c01b8763373fa41a45cc2798a253063..334991390c71d6a289cc05644d25ebace6a4730e 100644
+GIT binary patch
+delta 55225
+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

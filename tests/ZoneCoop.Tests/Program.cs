@@ -39,9 +39,18 @@ static class Program
     }
     [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
     [return: MarshalAs(UnmanagedType.Bool)] private static extern bool CreateHardLink(string name, string target, IntPtr attributes);
-    private static async Task<int> Main()
+    private static async Task<int> Main(string[] args)
     {
         Directory.CreateDirectory(Scratch);
+        if (args.Length == 3 && args[0] == "--inspect-package")
+        {
+            var folder = TrustedUpdates.Extract(args[1], Folder("actual-package"));
+            var actual = TrustedUpdates.InspectPackage(folder, args[2]);
+            var strings = actual.Files.Where(file => file.File.EndsWith(".xml", StringComparison.Ordinal)).ToArray();
+            Assert(strings.Length == 2, "Expected both real localization files");
+            Console.WriteLine($"PASS actual release archive: {actual.Files.Count} SHA-256 payloads including {strings.Length} XML string tables");
+            return 0;
+        }
         using var rsa = RSA.Create(2048); using var http = new HttpClient(new FakeHttp((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound))));
         var trust = new TrustedUpdates(rsa.ExportSubjectPublicKeyInfoPem(), http); var content = Encoding.UTF8.GetBytes("verified bytes"); var channel = Channel(content); var payload = Payload(channel); var signature = Sign(rsa, payload);
         Test("authentic channel", () => Assert(trust.Verify(payload, signature).Data.GameVersion == "0.5.10"));
@@ -61,6 +70,27 @@ static class Program
         foreach (var value in new[] { "../escape.script", "gamedata/scripts/../file.script", "appdata/coop_player.key", "gamedata/scripts\\evil.script", "C:/evil.script", "bin/other.exe" })
             Test("payload scope " + value, () => Reject(() => TrustedUpdates.ValidatePayloadPath(value)));
         Test("allowed payload paths", () => { TrustedUpdates.ValidatePayloadPath("gamedata/scripts/rl_factions.script"); TrustedUpdates.ValidatePayloadPath("gamedata/configs/misc/task/tm_zone.ltx"); });
+        Test("localization XML stays within string tables", () =>
+        {
+            foreach (var lang in new[] { "eng", "rus" }) TrustedUpdates.ValidatePayloadPath($"gamedata/configs/text/{lang}/st_zone_code_lock.xml");
+            foreach (var path in new[] { "gamedata/configs/ui/evil.xml", "gamedata/scripts/evil.xml", "gamedata/configs/text/eng/nested/file.xml", "gamedata/configs/text/rus/../evil.xml", "gamedata/configs/text/rus/file.xml.exe", "gamedata/configs/text/rus/key.key", "gamedata/configs/text/rus/../coop_player.key", "gamedata/configs/text/eng/file.xml:stream", "appdata/strings.xml" })
+                Reject(() => TrustedUpdates.ValidatePayloadPath(path));
+        });
+        Test("XML localization repair preserves player identity", () =>
+        {
+            var fixture = Fixture("xml-repair");
+            foreach (var lang in new[] { "eng", "rus" })
+            {
+                var path = $"gamedata/configs/text/{lang}/st_zone_code_lock.xml";
+                Put(Path.Combine(fixture.Package, path), "<string_table><string id=\"lock\"><text>PIN</text></string></string_table>");
+                fixture.Manifest.Files.Add(new() { File = path, Sha256 = TrustedUpdates.Hash(Path.Combine(fixture.Package, path)) });
+            }
+            Json.Save(Path.Combine(fixture.Package, "manifest.json"), fixture.Manifest);
+            var manifest = TrustedUpdates.InspectPackage(fixture.Package, fixture.Manifest.Version);
+            var key = Path.Combine(fixture.Profile.ProfileDirectory, "coop_player.key"); var before = TrustedUpdates.Hash(key);
+            PackageInstall.Repair(fixture.Package, fixture.Profile, manifest, Folder("xml-backups"), () => { });
+            Assert(GameFiles.Inspect(fixture.Profile.GameDir, manifest).Matches && TrustedUpdates.Hash(key) == before);
+        });
         Test("ZIP traversal", () => Reject(() => TrustedUpdates.Extract(Zip("traversal.zip", ("../escape.txt", "bad", 0)), Folder("extract"))));
         Test("ZIP backslash alias", () => Reject(() => TrustedUpdates.Extract(Zip("backslash.zip", ("a\\..\\b.txt", "bad", 0)), Folder("extract"))));
         Test("ZIP case collision", () => Reject(() => TrustedUpdates.Extract(Zip("duplicate.zip", ("File.txt", "a", 0), ("file.txt", "b", 0)), Folder("extract"))));
@@ -75,7 +105,7 @@ static class Program
         await TestAsync("verified HTTPS download", async () => { using var client = new HttpClient(new FakeHttp((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(content) }))); var updates = new TrustedUpdates(rsa.ExportSubjectPublicKeyInfoPem(), client); var feed = updates.Verify(payload, signature, new Uri("https://example.test/channel.json")); var result = await updates.FetchAsync(feed, feed.Data.Package, Folder("download-ok"), null, default); Assert(File.ReadAllBytes(result).SequenceEqual(content)); });
         await TestAsync("wrong hash never reaches game folder", async () => { var cache = Folder("download-bad"); using var client = new HttpClient(new FakeHttp((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(Encoding.UTF8.GetBytes("modified bytes")) }))); var updates = new TrustedUpdates(rsa.ExportSubjectPublicKeyInfoPem(), client); try { await updates.FetchAsync(updates.Verify(payload, signature), channel.Package, cache, null, default); throw new Exception("Wrong hash accepted"); } catch (InvalidDataException) { } Assert(!Directory.EnumerateFiles(cache).Any()); });
         await TestAsync("cancelled download is not installed", async () => { using var cancel = new CancellationTokenSource(); cancel.Cancel(); using var client = new HttpClient(new FakeHttp((_, token) => { token.ThrowIfCancellationRequested(); return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)); })); var updates = new TrustedUpdates(rsa.ExportSubjectPublicKeyInfoPem(), client); try { await updates.FetchAsync(updates.Verify(payload, signature), channel.Package, Folder("download-cancel"), null, cancel.Token); throw new Exception("Cancellation ignored"); } catch (OperationCanceledException) { } });
-        Test("real signed starter and60 payloads", () => { var publicKey = File.ReadAllText("channel-public.pem"); using var client = new HttpClient(); var updates = new TrustedUpdates(publicKey, client); var release = Path.GetFullPath("../../outputs/Zone-Coop-Release/coop-0.5.10"); var feed = updates.LoadLocal(Path.Combine(release, "Zone-Coop/bundled")); var extracted = TrustedUpdates.Extract(Path.Combine(release, "zone-coop-pack.zip"), Folder("real-pack")); Assert(TrustedUpdates.InspectPackage(extracted, feed.Data.GameVersion).Files.Count == 60); var online = updates.Verify(File.ReadAllBytes(Path.Combine(release, "channel.json")), File.ReadAllText(Path.Combine(release, "channel.sig"))); Assert(online.Data.Launcher?.Version == "0.1.0" && online.Data.Package.Url.StartsWith("https://github.com/bogdanzachepilo-beep/zone-coop/releases/download/")); });
+        Test("current signed release and 67 payloads", () => { var publicKey = File.ReadAllText("channel-public.pem"); using var client = new HttpClient(); var updates = new TrustedUpdates(publicKey, client); var release = Path.GetFullPath("../../outputs/Zone-Coop-Release/coop-0.5.11-launcher-0.2.2"); var online = updates.Verify(File.ReadAllBytes(Path.Combine(release, "channel.json")), File.ReadAllText(Path.Combine(release, "channel.sig"))); var archive = Path.Combine(release, "zone-coop-pack.zip"); Assert(TrustedUpdates.Matches(archive, online.Data.Package)); var extracted = TrustedUpdates.Extract(archive, Folder("real-pack")); Assert(TrustedUpdates.InspectPackage(extracted, online.Data.GameVersion).Files.Count == 67); Assert(online.Data.Launcher?.Version == "0.2.2" && online.Data.Content is not null && online.Data.Package.Url.StartsWith("https://github.com/bogdanzachepilo-beep/zone-coop/releases/download/")); });
         InstallationTests.Run(Test, Folder);
         CacheTests.Run(Test, Folder);
         ProfileTests.Run(Test, Folder);

@@ -151,7 +151,8 @@ public sealed class TrustedUpdates(string publicKeyPem, HttpClient http, TimeSpa
         var parts = path.Split('/');
         if (parts.Any(part => part is "." or ".." || !Regex.IsMatch(part, "\\A[a-zA-Z0-9_.-]+\\z")) || path.Contains('\\') || path.Contains(':')) throw new InvalidDataException("Неприпустимий шлях файлу.");
         var allowed = path == "bin/AnomalyCoopDX11AVX.exe" || path.StartsWith("gamedata/scripts/", StringComparison.Ordinal) && path.EndsWith(".script", StringComparison.Ordinal)
-            || path.StartsWith("gamedata/configs/", StringComparison.Ordinal) && path.EndsWith(".ltx", StringComparison.Ordinal);
-        if (!allowed || path.EndsWith(".key", StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Цей пакет намагається змінити файл поза модом.");
+            || path.StartsWith("gamedata/configs/", StringComparison.Ordinal) && path.EndsWith(".ltx", StringComparison.Ordinal)
+            || Regex.IsMatch(path, "\\Agamedata/configs/text/(eng|rus)/[a-zA-Z0-9_.-]+\\.xml\\z");
+        if (!allowed || path.EndsWith(".key", StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Недозволений файл у пакеті мода: " + path);
     }
 }
