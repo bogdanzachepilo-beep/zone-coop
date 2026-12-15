@@ -1,0 +1,38 @@
+--- a/src/Layers/xrRenderDX10/dx10ResourceManager_Scripting.cpp
++++ b/src/Layers/xrRenderDX10/dx10ResourceManager_Scripting.cpp
+@@ -181,7 +181,27 @@
+ 
+ 	adopt_compiler& _dx10texture(LPCSTR _resname, LPCSTR _texname)
+ 	{
++		// GAMMA 0.9.5.1 names the newer renderer's final/upscaled targets.
++		// This cooperative renderer draws at native resolution. Bind its
++		// corresponding live targets rather than sampling an empty texture.
++		if (0 == xr_strcmp(_texname, "$user$scene_aa"))
++			_texname = "$user$generic0";
++		else if (0 == xr_strcmp(_texname, "$user$scene_final"))
++			_texname = (0 == xr_strcmp(_resname, "s_base0") || 0 == xr_strcmp(_resname, "s_base1"))
++				? "$user$albedo" : "$user$generic_temp";
++		else if (0 == xr_strcmp(_texname, "$user$upscaled_heat"))
++			_texname = "$user$heat";
++		else if (0 == xr_strcmp(_texname, "$user$upscaled_pos"))
++			_texname = "$user$generic2";
+ 		C->r_dx10Texture(_resname, _texname);
++		return *this;
++	}
++
++	adopt_compiler& _afterupscaling(bool enabled)
++	{
++		// No separate upscaling pass at native resolution. Keep the shader's
++		// existing sorting and blending, and preserve the fluent Lua interface.
++		(void)enabled;
+ 		return *this;
+ 	}
+ 
+@@ -410,6 +430,7 @@
+ 		.def("aref", &adopt_compiler::_aref, return_reference_to<1>())
+ 
+ 		.def("scopelense", &adopt_compiler::_o_scopelense, return_reference_to<1>()) //  Redotix99: for 3D Shader Based Scopes
++		.def("afterupscaling", &adopt_compiler::_afterupscaling, return_reference_to<1>())
+ 
+ 		//	For compatibility only
+ 		.def("dx10color_write_enable", &adopt_compiler::_dx10color_write_enable, return_reference_to<1>())

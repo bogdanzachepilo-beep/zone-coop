@@ -35,8 +35,9 @@ internal sealed partial class MainForm
         var gammaVersion = GammaInfo.ReadVersion(_game?.GameDir ?? _preferences.GameDir);
         if (gammaVersion is not null) _gameDownloadState.Text = "GAMMA " + gammaVersion + " · " + _gameDownloadState.Text;
         _cleanGammaArchives.Enabled = !_busy && FirstInstallation.CanCleanArchives(_preferences.GameDir);
-        _installGamma.Text = GammaUpdateRequired ? "Оновити GAMMA з модами" : "Встановити GAMMA з модами";
-        if (GammaUpdateRequired) { _downloadGame.Text = "Оновити GAMMA"; _installGamma.Text = "Оновити GAMMA з модами"; _gameDownloadState.Text = "GAMMA " + (gammaVersion ?? "версію не визначено") + " → " + AvailableChannel!.Data.GammaVersion + "\nПотрібне оновлення бази та модів для цього сервера."; }
+        _installGamma.Text = ExistingGamma is null ? "Встановити GAMMA з модами" : "Оновити / відновити GAMMA";
+        if (GammaUpdateRequired) { _downloadGame.Text = "Оновити GAMMA"; _installGamma.Text = "Оновити / відновити GAMMA"; _gameDownloadState.Text = "GAMMA " + (gammaVersion ?? "версію не визначено") + " → " + AvailableChannel!.Data.GammaVersion + "\nПотрібне оновлення бази та модів для цього сервера."; }
+        if (_gammaRepairRequired) { _downloadGame.Text = "Відновити GAMMA"; _gameDownloadState.Text = "Вибрана GAMMA неповна або має інші файли.\nНатисніть «Оновити / відновити GAMMA» нижче."; }
     }
     private IReadOnlyList<CacheCandidate> CachePlan()
     {

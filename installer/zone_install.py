@@ -20,7 +20,7 @@ PINS={"Stalker_GAMMA":"d86732de2b2542f6007f56c8bdf63481d5ece0c9",
 ANOMALY_SHA="e564d9110e673eacfa5604b0837f6e6208eae4cd46cd5682326ed59f931527ae"
 MAX_ARCHIVE=32*1024**3
 SOURCE_HASHES={"Stalker_GAMMA":"c9925bfb95d4d288f6905f35e0013a4f1faa93e85186cd57579ce02e9dbf6b38"}
-SESSION=requests.Session();SESSION.headers['User-Agent']='ZoneCoop/0.2.4'
+SESSION=requests.Session();SESSION.headers['User-Agent']='ZoneCoop/0.2.5'
 SESSION_TIMEOUT=(20,90)
 
 def report(message,**data):
@@ -177,7 +177,7 @@ def mod_archive(row,cache,locks):
 
 def install_mod(row,name,archive,mods,tmp):
     target=child(mods,name);stamp=child(target,'.zone-archive.json');sha=digest(archive)
-    if stamp.is_file() and json.loads(stamp.read_text()).get('sha256')==sha:return
+    if stamp.is_file() and json.loads(stamp.read_text()).get('sha256')==sha and mod_has_payload(target):return
     with tempfile.TemporaryDirectory(dir=tmp,prefix='mod-') as temp:
         temp=Path(temp);extract(archive,temp)
         folders=[temp]
@@ -191,6 +191,10 @@ def install_mod(row,name,archive,mods,tmp):
                     roots=list(temp.iterdir());parts=safe_parts(p);repo=urlparse(row[0]).path.strip('/').split('/')[1]
                     if len(roots)==1 and roots[0].is_dir() and parts[0].lower().startswith(repo.lower()+'-'):
                         target_path=roots[0].joinpath(*parts[1:])
+                if not target_path.is_dir() and row[0]=='https://www.moddb.com/addons/start/232923' and digest(archive,'md5')=='738e517463e0c8e0994829685dd9e27a':
+                    renamed={'Spawn Options/No Bloodsuckers':'Spawn - No Bloodsuckers','Timer Options/10 minutes':'Timer - 10 minutes'}
+                    if p in renamed:target_path=child(temp,renamed[p])
+                if not target_path.is_dir():raise ValueError('Архів мода має інші папки, ніж зафіксована інструкція: '+name+' / '+p)
                 folders.append(target_path)
         # FOMOD folder directives are data mappings only; no executable is run.
         directives={};config=temp/'fomod/ModuleConfig.xml'
@@ -203,7 +207,12 @@ def install_mod(row,name,archive,mods,tmp):
             if src in directives:copy_data(src,directives[src]);continue
             for folder in ('gamedata','db','appdata','bin'):
                 copy_data(src/folder,target/folder)
+        if not mod_has_payload(target):raise ValueError('Архів не встановив ігрових файлів: '+name)
         target.mkdir(parents=True,exist_ok=True);stamp.write_text(json.dumps(dict(sha256=sha)))
+
+def mod_has_payload(folder):
+    folder=Path(folder)
+    return any(p.is_file()and not p.name.lower().endswith('.mohidden')for area in('gamedata','db','bin','appdata')for p in(folder/area).rglob('*'))
 
 def selections(definition):
     lines=(definition/'modpack_data/modlist.txt').read_text(encoding='utf-8-sig').splitlines()
@@ -302,7 +311,7 @@ def run(root,base_game=None):
             report(f'GAMMA: {name}',mod=i+1,mods=len(selected))
             if row and not ('addons/start/222467' in row[0] and len(row)>4 and 'github.com' in row[4]):
                 existing=seed_mods and child(seed_mods,name)
-                if existing and existing.is_dir()and can_seed_mod(row,locks,old_locks):copy_data(existing,child(mods,name),True)
+                if existing and existing.is_dir()and mod_has_payload(existing)and can_seed_mod(row,locks,old_locks):copy_data(existing,child(mods,name),True)
                 else:install_mod(row,name,mod_archive(row,cache,locks),mods,tmp)
         if seed_mods:
             for name,row in selected:

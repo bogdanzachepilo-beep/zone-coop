@@ -28,7 +28,10 @@ internal sealed partial class MainForm
         foreach (var path in plan.Extra) Program.Log("Excluded from online game: " + path);
         foreach (var path in plan.Missing) Program.Log("Required base file unavailable: " + path);
         Token.ThrowIfCancellationRequested();
-        if (plan.Missing.Count != 0) { _managedReady = false; throw new InvalidDataException("Для онлайн-гри потрібно відновити файли базової GAMMA:\n" + string.Join("\n", plan.Missing.Take(15)) + "\nПовний список є у журналі лаунчера."); }
+        if (plan.Missing.Count != 0) {
+            _managedReady = false; _gammaRepairRequired = true; RefreshDownloads();
+            throw new InvalidDataException("У вибраній папці GAMMA бракує потрібних файлів або вони іншої версії. Перевірте папку гри в налаштуваннях.\n\nДля відновлення відкрийте «Завантаження» → «Оновити / відновити GAMMA». Оберіть окрему порожню папку; наявні моди використовуються повторно, профіль зберігається.\n\n" + string.Join("\n", plan.Missing.Take(10)) + "\nПовний список є у журналі лаунчера.");
+        }
         if (await Task.Run(() => ManagedGame.Ready(plan, artifact.Sha256), Token))
         {
             _managedReady = true; _managedSource = source.GameDir; _managedHash = artifact.Sha256;
