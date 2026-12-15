@@ -12,12 +12,15 @@ import requests
 from bs4 import BeautifulSoup
 
 HERE=Path(__file__).resolve().parent
-PINS={"Stalker_GAMMA":"ab0f743af42a3b3b0b0ee853b3676f5189f7f0d0",
+GAMMA_VERSION="0.9.5.1"
+GAMMA_DEFINITION=920
+PINS={"Stalker_GAMMA":"d86732de2b2542f6007f56c8bdf63481d5ece0c9",
       "gamma_large_files_v2":"d83de0111c6060edfe7ae27e2102288ed0555aa2",
       "teivaz_anomaly_gunslinger":"d31ed61d91629329dec67c81706959ec8b2fd642"}
 ANOMALY_SHA="e564d9110e673eacfa5604b0837f6e6208eae4cd46cd5682326ed59f931527ae"
 MAX_ARCHIVE=32*1024**3
-SESSION=requests.Session();SESSION.headers['User-Agent']='ZoneCoop/0.2.0'
+SOURCE_HASHES={"Stalker_GAMMA":"c9925bfb95d4d288f6905f35e0013a4f1faa93e85186cd57579ce02e9dbf6b38"}
+SESSION=requests.Session();SESSION.headers['User-Agent']='ZoneCoop/0.2.4'
 SESSION_TIMEOUT=(20,90)
 
 def report(message,**data):
@@ -135,7 +138,7 @@ def copy_data(source,target,hardlink=False):
             shutil.copy2(src,dst)
 
 def github(repo,cache,tmp):
-    rev=PINS[repo];archive=download(f'https://codeload.github.com/Grokitach/{repo}/zip/{rev}',cache,f'{repo}-{rev}.zip')
+    rev=PINS[repo];archive=download(f'https://codeload.github.com/Grokitach/{repo}/zip/{rev}',cache,f'{repo}-{rev}.zip',SOURCE_HASHES.get(repo))
     dest=tmp/repo;extract(archive,dest);roots=list(dest.iterdir())
     if len(roots)!=1 or not roots[0].is_dir():raise ValueError('Некоректна структура репозиторію')
     return roots[0]
@@ -162,7 +165,7 @@ def mod_archive(row,cache,locks):
     url,lock=resolve_archive(row[0],locks)
     filename=lock.get('filename');expected=lock.get('md5');algorithm='md5'
     if 'moddb.com/' in url:
-        if not filename or not expected:raise ValueError('Архів не зафіксовано для GAMMA 920: '+row[3])
+        if not filename or not expected:raise ValueError('Архів не зафіксовано для GAMMA '+GAMMA_VERSION+': '+row[3])
         local=child(cache,filename)
         if local.is_file() and digest(local,'md5')==expected:return local
         try:url=moddb_url(url)
@@ -226,22 +229,70 @@ def compose(anomaly,mods,enabled,overlay,game):
     (game/'fsgame_a.ltx').write_text(template,encoding='utf8')
     (game/'fsgame.ltx').write_text(template,encoding='utf8')
 
-def run(root):
+def seed_sources(base_game,root):
+    if not base_game:return None,None
+    game=Path(base_game).absolute();child(game,'zone-path-check')
+    if not(game/'gamedata').is_dir()or not(game/'bin/AnomalyCoopDX11AVX.exe').is_file():raise ValueError('Оберіть наявну готову GAMMA')
+    if game.is_relative_to(root)or root.is_relative_to(game):raise ValueError('Оновлення GAMMA потребує окремої папки. Оберіть порожню папку для нової версії.')
+    parent=game.parent
+    mods=next((p for p in(parent/'mo2/mods',parent/'mods')if p.is_dir()),None)
+    if mods:child(mods,'zone-path-check')
+    anomaly=parent/'anomaly'
+    if not(anomaly/'db').is_dir()or not(anomaly/'bin').is_dir():anomaly=None
+    elif anomaly:child(anomaly,'zone-path-check')
+    return mods,anomaly
+
+def can_seed_mod(row,locks,old_locks):
+    if not row:return False
+    try:
+        _,new=resolve_archive(row[0],locks);_,old=resolve_archive(row[0],old_locks)
+        return bool(new.get('md5'))and new['md5']==old.get('md5')
+    except ValueError:return False
+
+def verify_server_content(game):
+    descriptor=HERE/'server-content.json'
+    if not descriptor.is_file():return
+    snapshot=json.loads(descriptor.read_text(encoding='utf-8-sig'))
+    text_types={'.ltx','.xml','.script','.lua','.pe','.pg','.ini','.h','.s','.ps','.vs','.gs','.cs','.hs','.ds','.hlsl','.fx','.json','.csv'}
+    bad=[]
+    for row in snapshot['files']:
+        file=child(game,row['file'])
+        if not file.is_file():bad.append(row['file']);continue
+        if row['file'].startswith('gamedata/')and file.suffix.lower()in text_types:
+            data=file.read_bytes().replace(b'\r\n',b'\n')
+            if row.get('utf8Bom',False)and not data.startswith(b'\xef\xbb\xbf'):data=b'\xef\xbb\xbf'+data
+            elif not row.get('utf8Bom',False)and data.startswith(b'\xef\xbb\xbf'):data=data[3:]
+            match=len(data)==row['bytes']and hashlib.sha256(data).hexdigest()==row['sha256']
+            if match and data!=file.read_bytes():file.unlink();file.write_bytes(data)
+        else:match=file.stat().st_size==row['bytes']and(not row.get('sha256')or digest(file)==row['sha256'])
+        if not match:bad.append(row['file'])
+    if bad:raise ValueError('Набір GAMMA не відповідає серверу. Потрібно відновити базові моди: '+', '.join(bad[:12]))
+
+def run(root,base_game=None):
     root=Path(root).absolute();marker=child(root,'.zone-install.json')
     if root.exists() and any(root.iterdir()) and not marker.is_file():raise ValueError('Оберіть порожню папку або попередню установку Zone Coop')
     child(root,'downloads');root.mkdir(parents=True,exist_ok=True)
     if marker.exists() and json.loads(marker.read_text()).get('product')!='zone-coop':raise ValueError('Ця папка не належить інсталятору Zone Coop')
-    marker.write_text(json.dumps(dict(product='zone-coop',gamma=920,status='installing')))
+    seed_mods,seed_anomaly=seed_sources(base_game,root)
+    marker.write_text(json.dumps(dict(product='zone-coop',gammaVersion=GAMMA_VERSION,definition=GAMMA_DEFINITION,status='installing')))
     cache=child(root,'downloads');tmp=child(root,'temp');mods=child(root,'mods');anomaly=child(root,'anomaly')
     for p in (cache,tmp,mods):p.mkdir(parents=True,exist_ok=True)
     os.environ['TMP']=os.environ['TEMP']=os.environ['TMPDIR']=str(tmp);tempfile.tempdir=str(tmp)
-    if shutil.disk_usage(root).free<180*1024**3:raise ValueError('Для повного встановлення потрібно щонайменше 180 ГБ вільного місця в обраній папці')
+    required_space=35 if seed_mods and seed_anomaly and root.drive.lower()==seed_mods.drive.lower()else 180
+    if shutil.disk_usage(root).free<required_space*1024**3:raise ValueError(f'Для встановлення потрібно щонайменше {required_space} ГБ вільного місця в обраній папці')
     locks=json.loads((HERE/'archive-lock.json').read_text(encoding='utf-8-sig'))
+    old_locks=json.loads((HERE/'seed-archive-lock.json').read_text(encoding='utf-8-sig'))if(HERE/'seed-archive-lock.json').is_file()else{}
+    old_overlay=json.loads((HERE/'seed-overlay-paths.json').read_text(encoding='utf-8-sig'))if(HERE/'seed-overlay-paths.json').is_file()else{}
     if not (anomaly/'.zone-complete').is_file():
-        report('Завантаження Anomaly 1.5.3')
-        base=child(cache,'Anomaly-1.5.3.7z')
-        if not(base.is_file() and digest(base)==ANOMALY_SHA):base=download(moddb_url('https://www.moddb.com/downloads/start/277404'),cache,base.name,ANOMALY_SHA)
-        extract(base,anomaly);(anomaly/'.zone-complete').write_text(ANOMALY_SHA)
+        if seed_anomaly:
+            report('Готуємо наявну базу Anomaly для нової GAMMA…')
+            for folder in('bin','db','gamedata'):copy_data(seed_anomaly/folder,anomaly/folder,True)
+        else:
+            report('Завантаження Anomaly 1.5.3')
+            base=child(cache,'Anomaly-1.5.3.7z')
+            if not(base.is_file() and digest(base)==ANOMALY_SHA):base=download(moddb_url('https://www.moddb.com/downloads/start/277404'),cache,base.name,ANOMALY_SHA)
+            extract(base,anomaly)
+        (anomaly/'.zone-complete').write_text(ANOMALY_SHA)
     with tempfile.TemporaryDirectory(dir=tmp,prefix='sources-') as working:
         working=Path(working);definition=github('Stalker_GAMMA',cache,working)/'G.A.M.M.A'
         # Apply the official base patches before making the independent merged game.
@@ -250,13 +301,24 @@ def run(root):
         for i,(name,row) in enumerate(selected):
             report(f'GAMMA: {name}',mod=i+1,mods=len(selected))
             if row and not ('addons/start/222467' in row[0] and len(row)>4 and 'github.com' in row[4]):
-                install_mod(row,name,mod_archive(row,cache,locks),mods,tmp)
-        large=github('gamma_large_files_v2',cache,working)
-        copy_data(large,mods)
-        guns=github('teivaz_anomaly_gunslinger',cache,working)
-        for gd in guns.rglob('gamedata'):copy_data(gd,mods/'312- Gunslinger Guns for Anomaly - Teivazcz & Gunslinger Team/gamedata')
+                existing=seed_mods and child(seed_mods,name)
+                if existing and existing.is_dir()and can_seed_mod(row,locks,old_locks):copy_data(existing,child(mods,name),True)
+                else:install_mod(row,name,mod_archive(row,cache,locks),mods,tmp)
+        if seed_mods:
+            for name,row in selected:
+                source=child(seed_mods,name)
+                if not child(mods,name).is_dir()and source.is_dir():
+                    target=child(mods,name);copy_data(source,target,True)
+                    for relative in old_overlay.get(name,[]):
+                        previous=child(target,relative)
+                        if previous.is_file():previous.unlink()
+        if not seed_mods:
+            large=github('gamma_large_files_v2',cache,working)
+            copy_data(large,mods)
+            guns=github('teivaz_anomaly_gunslinger',cache,working)
+            for gd in guns.rglob('gamedata'):copy_data(gd,mods/'312- Gunslinger Guns for Anomaly - Teivazcz & Gunslinger Team/gamedata')
         copy_data(definition/'modpack_addons',mods)
-        # This particular 920 installation includes the agreed Mags Reloaded layer.
+        # Preserve the server's reviewed Mags Reloaded compatibility layer.
         with tempfile.TemporaryDirectory(dir=tmp,prefix='magazines-') as magtemp:
             extract(HERE/'online/MagsReloaded105.zip',Path(magtemp))
             copy_data(Path(magtemp)/'GAMMA.Mags.Reloaded.1.05',mods/'Zone Coop Magazines')
@@ -267,13 +329,20 @@ def run(root):
         enabled.insert(0,'Zone Coop Magazines')
         report('Готуємо онлайн-версію Zone Coop…')
         compose(anomaly,mods,enabled,HERE/'online',child(root,'game'))
+        # The Mags package can contain an older menu label; use the verified source.
+        version_mod=definition/'modpack_addons/287- G.A.M.M.A. Massive Text Overhaul Project - SageDaHerb and Dr.Pr1nkos'
+        for language in('eng','rus'):
+            version_file=version_mod/f'gamedata/configs/text/{language}/_game_version.xml'
+            if GAMMA_VERSION.encode()not in version_file.read_bytes():raise ValueError('Неправильна версія офіційної GAMMA')
+            child(root/'game',f'gamedata/configs/text/{language}/_game_version.xml').write_bytes(version_file.read_bytes())
     manifest=json.loads((HERE/'online/manifest.json').read_text(encoding='utf8'))
     for entry in manifest['files']:
         if digest(child(root/'game',entry['file']))!=entry['sha256']:raise ValueError('Помилка перевірки онлайн-пакета: '+entry['file'])
-    marker.write_text(json.dumps(dict(product='zone-coop',gamma=920,status='ready',version=manifest['version'])))
+    verify_server_content(root/'game')
+    marker.write_text(json.dumps(dict(product='zone-coop',gammaVersion=GAMMA_VERSION,definition=GAMMA_DEFINITION,status='ready',version=manifest['version'])))
     report('GAMMA встановлена. Створіть свій профіль Zone Coop.',complete=True,game=str(root/'game'))
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--root',required=True);args=parser.parse_args()
-    try:run(args.root)
+    parser=argparse.ArgumentParser();parser.add_argument('--root',required=True);parser.add_argument('--base-game');args=parser.parse_args()
+    try:run(args.root,args.base_game)
     except Exception as error:report(str(error),error=True);sys.exit(1)

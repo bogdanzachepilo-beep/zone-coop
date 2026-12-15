@@ -125,6 +125,7 @@ internal sealed partial class MainForm : Form
         _gameFilesMatch = matches;
         _play.Text = _game is null ? _preferences.GameDir is null ? AvailableChannel?.Data.Installation is not null ? "Встановити GAMMA" : "Обрати папку гри" : "Обрати профіль" : PackageUpdateAvailable ? "Завантажити оновлення" : matches ? "Грати  →" : "Встановити / оновити";
         if (HasServerContent && _game is not null) { _gameFilesMatch = ManagedReady; _play.Text = PackageUpdateAvailable ? "Завантажити оновлення" : ManagedReady ? "Грати  →" : "Підготувати онлайн-гру"; }
+        if (GammaUpdateRequired) { _play.Text = "Оновити GAMMA з модами"; _gameFilesMatch = false; }
         foreach (var button in new[] { _play, _check, _repair, _appUpdate, _operator }) button.Enabled = !_busy;
         _repair.Enabled = !_busy && _game is not null && _manifest is not null;
         _operator.Visible = !string.IsNullOrWhiteSpace(_preferences.OperatorScript);
@@ -134,6 +135,7 @@ internal sealed partial class MainForm : Form
     }
     private async Task PlayOrInstallAsync()
     {
+        if (GammaUpdateRequired) { await InstallGammaAsync(); return; }
         if (_game is null) { if (_preferences.GameDir is null && AvailableChannel?.Data.Installation is not null) await InstallGammaAsync(); else Profiles(); return; }
         if (PackageUpdateAvailable) await PreparePackageAsync(AvailableChannel);
         if (_channel is null || _manifest is null || _packageFolder is null) throw new InvalidOperationException("Спочатку перевірте оновлення.");

@@ -27,6 +27,7 @@ public sealed class Channel
     public int Schema { get; set; }
     public string Product { get; set; } = "";
     public string GameVersion { get; set; } = "";
+    public string? GammaVersion { get; set; }
     public string MinimumLauncherVersion { get; set; } = "0.1.0";
     public string Server { get; set; } = "";
     public string[] Notes { get; set; } = [];

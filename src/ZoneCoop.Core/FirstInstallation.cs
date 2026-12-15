@@ -7,18 +7,34 @@ namespace ZoneCoop;
 
 public static class FirstInstallation
 {
+    private static bool IsArchive(string name) => new[] { ".zip", ".7z", ".rar", ".part", ".receipt.json" }.Any(s => name.EndsWith(s, StringComparison.OrdinalIgnoreCase));
+    private static string? ReadyArchiveRoot(string? gameDirectory)
+    {
+        if (string.IsNullOrWhiteSpace(gameDirectory) || !Path.GetFileName(Path.TrimEndingDirectorySeparator(gameDirectory)).Equals("game", StringComparison.OrdinalIgnoreCase)) return null;
+        var root = Path.GetDirectoryName(Path.GetFullPath(gameDirectory))!;
+        if (Path.TrimEndingDirectorySeparator(root) == Path.TrimEndingDirectorySeparator(Path.GetPathRoot(root)!)) return null;
+        var marker = Path.Combine(root, ".zone-install.json");
+        if (!File.Exists(marker)) return null;
+        RefuseLinks(marker);
+        using var json = JsonDocument.Parse(File.ReadAllText(marker));
+        if (!json.RootElement.TryGetProperty("product", out var product) || product.ValueKind != JsonValueKind.String || product.GetString() != "zone-coop" || !json.RootElement.TryGetProperty("status", out var status) || status.ValueKind != JsonValueKind.String || status.GetString() != "ready") return null;
+        var cache = Path.Combine(root, "downloads");
+        if (!Directory.Exists(cache)) return null;
+        RefuseLinks(cache);
+        return cache;
+    }
+    public static bool CanCleanArchives(string? gameDirectory)
+    {
+        try { var cache = ReadyArchiveRoot(gameDirectory); return cache is not null && Directory.EnumerateFiles(cache).Any(path => IsArchive(Path.GetFileName(path))); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException or JsonException) { return false; }
+    }
     public static CacheCleanupResult CleanArchives(string? gameDirectory)
     {
-        if (gameDirectory is null || !Path.GetFileName(Path.TrimEndingDirectorySeparator(gameDirectory)).Equals("game", StringComparison.OrdinalIgnoreCase)) return new(0,0,0);
-        var root=Path.GetDirectoryName(Path.GetFullPath(gameDirectory))!;var marker=Path.Combine(root,".zone-install.json");
-        if(!File.Exists(marker))return new(0,0,0);
-        RefuseLinks(marker);using var json=JsonDocument.Parse(File.ReadAllText(marker));
-        if(json.RootElement.GetProperty("product").GetString()!="zone-coop" || json.RootElement.GetProperty("status").GetString()!="ready")return new(0,0,0);
-        var cache=Path.Combine(root,"downloads");if(!Directory.Exists(cache))return new(0,0,0);RefuseLinks(cache);
+        var cache = ReadyArchiveRoot(gameDirectory); if (cache is null) return new(0,0,0);
         long bytes=0;int removed=0,skipped=0;
         foreach(var file in Directory.EnumerateFiles(cache))
         {
-            var name=Path.GetFileName(file);if(!new[]{".zip",".7z",".rar",".part",".receipt.json"}.Any(s=>name.EndsWith(s,StringComparison.OrdinalIgnoreCase)))continue;
+            var name=Path.GetFileName(file);if(!IsArchive(name))continue;
             try{RefuseLinks(file);var size=new FileInfo(file).Length;File.Delete(file);bytes+=size;removed++;}
             catch(Exception error)when(error is IOException or UnauthorizedAccessException or InvalidDataException){skipped++;}
         }
@@ -63,11 +79,12 @@ public static class FirstInstallation
             if (!File.Exists(Path.Combine(root, name))) throw new InvalidDataException("Неповний інсталятор GAMMA.");
         return root;
     }
-    public static async Task<string> RunAsync(string runtime, string directory, IProgress<string>? progress, CancellationToken token)
+    public static async Task<string> RunAsync(string runtime, string directory, IProgress<string>? progress, CancellationToken token, string? baseGame = null)
     {
         var root = ValidateRoot(directory); Directory.CreateDirectory(root);
         var info = new ProcessStartInfo(Path.Combine(runtime, "python/python.exe")) { WorkingDirectory = runtime, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8 };
         foreach (var value in new[] { "-X", "utf8", Path.Combine(runtime, "zone_install.py"), "--root", root }) info.ArgumentList.Add(value);
+        if (baseGame is not null) { PlayerProfiles.ValidateGame(baseGame); info.ArgumentList.Add("--base-game"); info.ArgumentList.Add(baseGame); }
         using var process = Process.Start(info) ?? throw new IOException("Не вдалося запустити інсталятор GAMMA.");
         using var cancel = token.Register(() => { try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { } });
         string? error = null, game = null;

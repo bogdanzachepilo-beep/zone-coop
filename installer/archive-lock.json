@@ -180,8 +180,8 @@
     "md5": "ffabf87092aff71ceaa12806d71e0f61"
   },
   "https://www.moddb.com/addons/start/259573": {
-    "filename": "GAMMA_Reload_Timing_Fix_1.2.3.7z",
-    "md5": "1198298765e4efa0be03ae62da9ddabf"
+    "filename": "GAMMA_Reload_Timing_Fix_1.3.1.7z",
+    "md5": "bb79bcc66d3318aa717e5eb7028766aa"
   },
   "https://www.moddb.com/addons/start/304806": {
     "filename": "Laser_Settings_v2.7.zip",
@@ -420,8 +420,8 @@
     "md5": "3633c9569ad5412155cf4a98dc469bf0"
   },
   "https://www.moddb.com/addons/start/228793": {
-    "filename": "ScreenSpaceShaders_Update23_5.zip",
-    "md5": "fc481c577b5dcbdffae1cbe85373f5a8"
+    "filename": "ScreenSpaceShaders_Update_24.zip",
+    "md5": "bfcfe68f14950b4d10223e69f3f9464b"
   },
   "https://www.moddb.com/addons/start/208873": {
     "filename": "Enhanced_Shaders_Color_Grading_1.10.zip",
@@ -1088,8 +1088,8 @@
     "md5": "677e4eb611ed9ba67cd298554f9c6605"
   },
   "https://www.moddb.com/addons/start/244217": {
-    "filename": "Atmospherics_GAMMA_2.68.93_hotfix3.7z",
-    "md5": "e082284791f49e06ecd1f215c1ecba1d"
+    "filename": "Atmospherics_2.69_SSS24.7z",
+    "md5": "c822c396e4927509ba782e75c4bc3165"
   },
   "https://www.moddb.com/addons/start/241483": {
     "filename": "Barrys_Better_Axes_v1.1.zip",
@@ -1456,8 +1456,8 @@
     "md5": "24ebe80aee09a3fc66673bbb8823d3eb"
   },
   "https://www.moddb.com/addons/start/269350": {
-    "filename": "3D_Shader_Scopes_for_GAMMA_5.05.7z",
-    "md5": "1455b8f6db39ecb0ccbb89c145831d8f"
+    "filename": "3D_Shader_Scopes_for_GAMMA_5.06.7z",
+    "md5": "d6572248e86f1e0002a00a7bce7b0727"
   },
   "https://www.moddb.com/addons/start/212930": {
     "filename": "1.2.0_Groks_No_Exo_in_the_South.zip",
@@ -1646,5 +1646,37 @@
   "https://www.moddb.com/addons/start/242897": {
     "filename": "Desert_Eagle_Gunslinger_1.2.rar",
     "md5": "79e5ae52cb5b24581a7e79cdad225756"
+  },
+  "https://www.moddb.com/addons/start/249166": {
+    "filename": "Catspaw_Zone_Recycle_Bin-2.1.zip",
+    "md5": "73ac5ecc2c40a19727d27713df82f677"
+  },
+  "https://www.moddb.com/addons/start/275462": {
+    "filename": "Drop_Disassemble_on_press_v2.zip",
+    "md5": "32190450db9538e081dd5fe6f4f065de"
+  },
+  "https://www.moddb.com/addons/start/310341": {
+    "filename": "Smart_Melee_Targetingv1.7z",
+    "md5": "796ce49011156fd6555e5fa30c55a5f2"
+  },
+  "https://www.moddb.com/addons/start/312020": {
+    "filename": "UI_Fixes_v0.65.7z",
+    "md5": "988f8efa295060f1f5261a09657db6e9"
+  },
+  "https://www.moddb.com/addons/start/310210": {
+    "filename": "Pathfinder_CRAP_v1.0.7z",
+    "md5": "dfb7149f7d3568ba723b9a3d1470a01f"
+  },
+  "https://github.com/JoshuaCarter/GAMMA-Prone-Fix/releases/download/v0.1.18/Dorns_Prone_Fix.0.1.18.zip": {
+    "filename": "GAMMA-Prone-Fix.zip",
+    "md5": "35f5a38dabd6e2dfb85e4f38e6ae41d1"
+  },
+  "https://github.com/Verdatim25/Better-Upgrade-Tooltips-For-Stalker-GAMMA/archive/c314203bdea7e213baec87327379a9cac7adc4df.zip": {
+    "filename": "Better-Upgrade-Tooltips-For-Stalker-GAMMA.zip",
+    "md5": "ca164349ba6c7d58364ae147ec01908f"
+  },
+  "https://github.com/ilrathCXV/Weapon-Armor-Trading-GAMMA-ilrathCXV/archive/6fa79ad381ec8ed5f6d5d7c40deee8479e6057b0.zip": {
+    "filename": "Weapon-Armor-Trading-GAMMA-ilrathCXV.zip",
+    "md5": "73850f470534cb423ac9ffe04555e2e9"
   }
 }
