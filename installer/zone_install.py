@@ -268,11 +268,17 @@ def verify_server_content(game):
         file=child(game,row['file'])
         if not file.is_file():bad.append(row['file']);continue
         if row['file'].startswith('gamedata/')and file.suffix.lower()in text_types:
-            data=file.read_bytes().replace(b'\r\n',b'\n')
+            original=file.read_bytes();data=original.replace(b'\r\n',b'\n')
             if row.get('utf8Bom',False)and not data.startswith(b'\xef\xbb\xbf'):data=b'\xef\xbb\xbf'+data
             elif not row.get('utf8Bom',False)and data.startswith(b'\xef\xbb\xbf'):data=data[3:]
             match=len(data)==row['bytes']and hashlib.sha256(data).hexdigest()==row['sha256']
-            if match and data!=file.read_bytes():file.unlink();file.write_bytes(data)
+            # Hash normalization is one pass, as in the native handshake.
+            # Rewriting CRCRLF into CRLF would change the next handshake hash.
+            # Preserve original line endings; only align the declared BOM.
+            corrected=original
+            if row.get('utf8Bom',False)and not original.startswith(b'\xef\xbb\xbf'):corrected=b'\xef\xbb\xbf'+original
+            elif not row.get('utf8Bom',False)and original.startswith(b'\xef\xbb\xbf'):corrected=original[3:]
+            if match and corrected!=original:file.unlink();file.write_bytes(corrected)
         else:match=file.stat().st_size==row['bytes']and(not row.get('sha256')or digest(file)==row['sha256'])
         if not match:bad.append(row['file'])
     if bad:raise ValueError('Набір GAMMA не відповідає серверу. Потрібно відновити базові моди: '+', '.join(bad[:12]))
